@@ -109,7 +109,14 @@
   // ---------- Catálogo ----------
   const porAnio = (ma, mo) => (M.catalogo[ma] || {})[mo] || {};
   const atipicosDe = (ma, mo, an) => (((M.atipicos[ma] || {})[mo] || {})[an]) || [];
-  const modelosDe = (ma) => Array.from(new Set(Object.keys(M.catalogo[ma] || {}).concat(Object.keys(M.atipicos[ma] || {}))));
+  // Entradas de los filtros del sitio que no son una marca o un modelo propio: un error de tipeo (DSFK
+  // por DFSK), modelos cargados como marca (Fusca, Versa), un carrito de golf, un alias de BYD con los
+  // mismos modelos y un "2" de un solo aviso. No se ofrecen para elegir; sus avisos sí cuentan en el
+  // modelo y en las estadísticas.
+  const MARCAS_OCULTAS = new Set(['DSFK', 'Fusca', 'Versa', 'Club Car', 'BYD auto']);
+  const MODELOS_OCULTOS = new Set(['Chevrolet|2']);
+  const modelosDe = (ma) => (MARCAS_OCULTAS.has(ma) ? [] : Array.from(new Set(Object.keys(M.catalogo[ma] || {}).concat(Object.keys(M.atipicos[ma] || {}))))
+    .filter((mo) => !MODELOS_OCULTOS.has(ma + '|' + mo)));
   const totalMarca = (ma) => modelosDe(ma).reduce((s, mo) => s + T.avisos(M, ma, mo), 0);
   // Todos los años entre el primero y el último con avisos de ese modelo: el modelo puede tasar un año
   // sin avisos (con confianza más baja), y así no desaparece un año que solo tiene avisos atípicos.
@@ -755,6 +762,7 @@
     document.querySelectorAll('[data-dato="test"]').forEach((e) => { e.textContent = miles(M.meta.test); });
     document.querySelectorAll('[data-dato="error"]').forEach((e) => { e.textContent = pctSin(M.meta.error_mediano_pct / 100); });
     const marcas = Array.from(new Set(Object.keys(M.catalogo).concat(Object.keys(M.atipicos))))
+      .filter((m) => modelosDe(m).length)
       .sort((a, b) => nombreMarca(a).localeCompare(nombreMarca(b), 'es', { sensitivity: 'base' }));
     opciones($('marca'), marcas, (m) => [nombreMarca(m), plural(totalMarca(m), 'aviso', 'avisos')]);
     opciones($('combustible'), COMBUSTIBLES.map((c) => c[0]), (v) => COMBUSTIBLES.find((c) => c[0] === v)[1]);
