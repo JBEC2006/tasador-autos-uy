@@ -3,3 +3,18 @@ data/raw/
 __pycache__/
 *.pyc
 Proyecto.pdf
+
+# Datos scrapeados: quedan solo en la máquina de quien corre el scraper (ver README)
+data/autos_raw.csv
+data/autos_clean.csv
+data/busquedas.csv
+data/discovery.json
+data/progress.json
+data/scrape.log
+data/plan_busquedas.csv
+data/predicciones_test.csv
+data/extremos_revisar.csv
+
+# Despliegue
+.wrangler/
+node_modules/
