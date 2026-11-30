@@ -1,14 +1,9 @@
 {
-  // Sitio estático en Cloudflare Workers (static assets, sin script). Se publica solo la carpeta web/.
-  // Deploy: npx wrangler deploy
+  // Sitio estático en Cloudflare Pages: https://tasador-autos-uy.pages.dev
+  // Se publica solo la carpeta web/ (nunca los datos). Deploy:  npx wrangler pages deploy
+  // Pages en lugar de un Worker para que el link no lleve el subdominio de la cuenta (*.workers.dev).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tasador-autos-uy",
   "compatibility_date": "2026-11-30",
-  "assets": {
-    "directory": "./web",
-    "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
-  },
-  "workers_dev": true,
-  "preview_urls": false
+  "pages_build_output_dir": "./web"
 }

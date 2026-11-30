@@ -25,8 +25,8 @@
 
   const miles = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const usd = (v) => 'USD ' + miles(v);
-  const pct = (f, dec) => (f >= 0 ? '+' : '−') + Math.abs(f * 100).toFixed(dec == null ? 1 : dec).replace('.', ',') + ' %';
-  const pctSin = (f, dec) => Math.abs(f * 100).toFixed(dec == null ? 1 : dec).replace('.', ',') + ' %';
+  const pct = (f, dec) => (f >= 0 ? '+' : '−') + Math.abs(f * 100).toFixed(dec == null ? 1 : dec).replace('.', ',') + ' %';
+  const pctSin = (f, dec) => Math.abs(f * 100).toFixed(dec == null ? 1 : dec).replace('.', ',') + ' %';
   const numero = (s) => Number(String(s).replace(/\D/g, '').slice(0, 9)) || 0;
   const plural = (n, uno, varios) => miles(n) + ' ' + (n === 1 ? uno : varios);
   const nombreMarca = (m) => NOMBRE_MARCA[m] || m;
@@ -162,6 +162,10 @@
       if (entrada) entrada.value = '';
       construir('');
       posicionar();
+      // Visible ya mismo, sin transición, para poder enfocarlo: una transición de visibility arranca
+      // en "hidden" y el navegador no deja enfocar nada adentro.
+      panel.style.transitionProperty = 'opacity, transform';
+      panel.style.visibility = 'visible';
       caja.classList.add('abierto'); boton.setAttribute('aria-expanded', 'true');
       const li = items[activo];
       if (li) lista.scrollTop = li.offsetTop - lista.clientHeight / 2 + li.offsetHeight / 2;
@@ -171,6 +175,7 @@
     function cerrar(devolverFoco) {
       if (!caja.classList.contains('abierto')) return;
       caja.classList.remove('abierto'); boton.setAttribute('aria-expanded', 'false');
+      panel.style.visibility = ''; panel.style.transitionProperty = '';
       if (devolverFoco) boton.focus({ preventScroll: true });
     }
     function elegir(v) {
@@ -277,7 +282,8 @@
       if (k < 1) animacion = requestAnimationFrame(paso);
     };
     animacion = requestAnimationFrame(paso);
-    const b = $('barrido'); b.classList.remove('anda'); void b.offsetWidth; b.classList.add('anda');
+    const b = $('barrido');
+    if (b.animate) b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   }
 
   function textoConfianza(a, c) {
@@ -297,7 +303,12 @@
       return ['Confianza alta.', ' Hay ' + plural(c.nModelo, 'aviso', 'avisos') + ' de ' + auto + ', ' + miles(c.nAnio) + ' de ese año. ' + error];
     }
     const nombre = c.nivel === 'media' ? 'Confianza media' : 'Confianza baja';
-    return [nombre + ':', ' ' + c.motivos.map((m) => frases[m]).join('; ') + '. ' + error];
+    // Los dos motivos que más pesan (el orden de la lista es el de importancia); los demás sobran.
+    const orden = ['sin_coef', 'sin_modelo', 'clasico', 'modelo_pocos', 'anio_pocos', 'km_alto', 'viejo', 'modelo_algunos'];
+    let motivos = c.motivos.slice().sort((x, y) => orden.indexOf(x) - orden.indexOf(y));
+    if (motivos.includes('sin_coef') || motivos.includes('sin_modelo')) motivos = motivos.filter((m) => m !== 'modelo_pocos');
+    const lista = motivos.slice(0, 2).map((m) => frases[m]);
+    return [nombre + ':', ' ' + lista.join(' y ') + '. ' + error];
   }
 
   function mostrarSesgo(a) {
@@ -483,7 +494,7 @@
       f.querySelector('.et').replaceChildren(...[].concat(etiqueta));
       if (z === undefined) { v.textContent = valor; return; }
       const d = Math.exp(z) - 1, baja = d < -1e-9;
-      v.textContent = Math.abs(d) < 5e-4 ? '0,0 %' : pct(d); v.classList.toggle('baja', baja);
+      v.textContent = Math.abs(d) < 5e-4 ? '0,0 %' : pct(d); v.classList.toggle('baja', baja);
       const i = f.querySelector('i'), w = Math.min(50, Math.abs(d) / 0.4 * 50);   // la mitad de la barra = ±40 %
       i.style.width = w + '%'; i.style.left = (baja ? 50 - w : 50) + '%'; i.classList.toggle('baja', baja);
     };
@@ -677,7 +688,6 @@
       texto.append(nodo('span', 'ch-auto', auto), nodo('span', 'ch-km', km));
       b.append(nodo('span', 'banda', 'URUGUAY'), texto);
       b.querySelector('.banda').setAttribute('aria-hidden', 'true');
-      b.setAttribute('aria-label', auto + ', ' + km);
       b.addEventListener('click', () => { tocado = true; cargar(e, b); });
       ej.append(b); chapas.push([e, b]);
     });

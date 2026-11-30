@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tasador de autos usados en Uruguay</title>
 <meta name="description" content="¿Cuánto se pide por tu auto? Elegí marca, modelo, año y kilómetros y te damos el precio típico de publicación en Uruguay, calculado con 16.581 avisos de Mercado Libre de octubre de 2026. Si tenés un aviso, te decimos si está caro o barato.">
-<link rel="canonical" href="https://tasador-autos-uy.jueguitos.workers.dev/">
+<link rel="canonical" href="https://tasador-autos-uy.pages.dev/">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <meta name="author" content="Santiago Bruschera, Joaquín Elías, Nicolás Guerra y Federico Otero">
@@ -15,8 +15,8 @@
 <meta property="og:site_name" content="Tasador de autos usados">
 <meta property="og:title" content="¿Cuánto se pide por tu auto? Tasador de autos usados en Uruguay">
 <meta property="og:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026).">
-<meta property="og:url" content="https://tasador-autos-uy.jueguitos.workers.dev/">
-<meta property="og:image" content="https://tasador-autos-uy.jueguitos.workers.dev/og.jpg">
+<meta property="og:url" content="https://tasador-autos-uy.pages.dev/">
+<meta property="og:image" content="https://tasador-autos-uy.pages.dev/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,14 +24,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="¿Cuánto se pide por tu auto? Tasador de autos usados en Uruguay">
 <meta name="twitter:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026).">
-<meta name="twitter:image" content="https://tasador-autos-uy.jueguitos.workers.dev/og.jpg">
+<meta name="twitter:image" content="https://tasador-autos-uy.pages.dev/og.jpg">
 <meta name="twitter:image:alt" content="Tasador de autos usados en Uruguay: un Chevrolet Onix 2019 con 90.000 km se tasa en unos USD 11.500.">
 
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilos.css">
 <script defer src="modelo.js"></script>
 <script defer src="tasar.js"></script>
@@ -53,7 +53,7 @@
 
 <header class="cabecera">
   <div class="envoltura cabecera-in">
-    <a class="sitio" href="#inicio" aria-label="Tasador de autos usados, inicio">
+    <a class="sitio" href="#inicio">
       <svg aria-hidden="true"><use href="#logo"/></svg>
       <span>Tasador <span class="sitio-pais">de autos usados en Uruguay</span></span>
     </a>
@@ -190,24 +190,24 @@
   <section class="info envoltura" id="precision" aria-labelledby="t-precision">
     <h2 id="t-precision">Qué tan preciso es</h2>
     <div class="info-cuerpo">
-      <p class="lead">Probado con <span data-dato="test">3.316</span> avisos que el modelo nunca vio, la mitad de las tasaciones quedó a menos de <b data-dato="error">9,3 %</b> del precio publicado.</p>
+      <p class="lead">Probado con <span data-dato="test">3.316</span> avisos que el modelo nunca vio, la mitad de las tasaciones quedó a menos de <b data-dato="error">9,3&nbsp;%</b> del precio publicado.</p>
 
       <figure class="comparacion">
         <figcaption>Error mediano en avisos que el modelo no vio. Menos es mejor.</figcaption>
         <ul class="barras" id="barras">
-          <li><span class="b-nombre">Mediana de precios de cada modelo <small>la referencia</small></span><span class="b-barra"><i style="--v:15.7"></i></span><span class="b-valor">15,7 %</span></li>
-          <li><span class="b-nombre">Árbol de decisión</span><span class="b-barra"><i style="--v:12.7"></i></span><span class="b-valor">12,7 %</span></li>
-          <li><span class="b-nombre">Lasso</span><span class="b-barra"><i style="--v:9.9"></i></span><span class="b-valor">9,9 %</span></li>
-          <li><span class="b-nombre">Ridge <small>el modelo del informe</small></span><span class="b-barra"><i style="--v:9.5"></i></span><span class="b-valor">9,5 %</span></li>
-          <li class="este"><span class="b-nombre">Ridge con tramos de antigüedad y cilindrada <small>este tasador</small></span><span class="b-barra"><i style="--v:9.3"></i></span><span class="b-valor">9,3 %</span></li>
+          <li><span class="b-nombre">Mediana de precios de cada modelo <small>la referencia</small></span><span class="b-barra"><i style="--v:15.7"></i></span><span class="b-valor">15,7&nbsp;%</span></li>
+          <li><span class="b-nombre">Árbol de decisión</span><span class="b-barra"><i style="--v:12.7"></i></span><span class="b-valor">12,7&nbsp;%</span></li>
+          <li><span class="b-nombre">Lasso</span><span class="b-barra"><i style="--v:9.9"></i></span><span class="b-valor">9,9&nbsp;%</span></li>
+          <li><span class="b-nombre">Ridge <small>el modelo del informe</small></span><span class="b-barra"><i style="--v:9.5"></i></span><span class="b-valor">9,5&nbsp;%</span></li>
+          <li class="este"><span class="b-nombre">Ridge con tramos de antigüedad y cilindrada <small>este tasador</small></span><span class="b-barra"><i style="--v:9.3"></i></span><span class="b-valor">9,3&nbsp;%</span></li>
         </ul>
       </figure>
 
       <p>El error depende del auto. Por eso cada tasación dice su confianza, con reglas simples: cuántos avisos hay de ese modelo y de ese año, qué tan viejo es y cuántos kilómetros tiene. Medido con validación cruzada sobre todos los avisos:</p>
       <dl class="niveles" id="niveles">
-        <div><dt><span class="senal" data-nivel="alta" aria-hidden="true"><i></i><i></i><i></i></span>Confianza alta</dt><dd><b>8,4 %</b> de error mediano, dos de cada tres autos</dd></div>
-        <div><dt><span class="senal" data-nivel="media" aria-hidden="true"><i></i><i></i><i></i></span>Confianza media</dt><dd><b>10,4 %</b> de error mediano</dd></div>
-        <div><dt><span class="senal" data-nivel="baja" aria-hidden="true"><i></i><i></i><i></i></span>Confianza baja</dt><dd><b>15,4 %</b> de error mediano: modelos raros, clásicos o autos sin modelo</dd></div>
+        <div><dt><span class="senal" data-nivel="alta" aria-hidden="true"><i></i><i></i><i></i></span>Confianza alta</dt><dd><b>8,4&nbsp;%</b> de error mediano, dos de cada tres autos</dd></div>
+        <div><dt><span class="senal" data-nivel="media" aria-hidden="true"><i></i><i></i><i></i></span>Confianza media</dt><dd><b>10,4&nbsp;%</b> de error mediano</dd></div>
+        <div><dt><span class="senal" data-nivel="baja" aria-hidden="true"><i></i><i></i><i></i></span>Confianza baja</dt><dd><b>15,4&nbsp;%</b> de error mediano: modelos raros, clásicos o autos sin modelo</dd></div>
       </dl>
 
       <h3>Qué cambió respecto del informe</h3>
@@ -217,22 +217,22 @@
           <caption>Error mediano en validación cruzada (avisos de entrenamiento, cinco folds)</caption>
           <thead><tr><th scope="col">Autos</th><th scope="col">Informe</th><th scope="col">Este tasador</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Todos</th><td>9,8 %</td><td>9,5 %</td></tr>
-            <tr><th scope="row">Modelos 2025 y 2026</th><td>9,9 %</td><td>8,3 %</td></tr>
-            <tr><th scope="row">Camionetas desde 2021</th><td>8,4 %</td><td>7,4 %</td></tr>
-            <tr><th scope="row">Anteriores a 1996</th><td>25,0 %</td><td>24,3 %</td></tr>
+            <tr><th scope="row">Todos</th><td>9,8&nbsp;%</td><td>9,5&nbsp;%</td></tr>
+            <tr><th scope="row">Modelos 2025 y 2026</th><td>9,9&nbsp;%</td><td>8,3&nbsp;%</td></tr>
+            <tr><th scope="row">Camionetas desde 2021</th><td>8,4&nbsp;%</td><td>7,4&nbsp;%</td></tr>
+            <tr><th scope="row">Anteriores a 1996</th><td>25,0&nbsp;%</td><td>24,3&nbsp;%</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="pista">En los avisos de prueba, que ya se habían usado en el informe, el error mediano pasó de 9,5 % a 9,3 %. Los clásicos de prueba son solo 35 y ahí empeoró (de 30 % a 42 %): con tan pocos autos, la cifra salta mucho de una muestra a otra.</p>
+      <p class="pista">En los avisos de prueba, que ya se habían usado en el informe, el error mediano pasó de 9,5&nbsp;% a 9,3&nbsp;%. Los clásicos de prueba son solo 35 y ahí empeoró (de 30&nbsp;% a 42&nbsp;%): con tan pocos autos, la cifra salta mucho de una muestra a otra.</p>
 
       <div class="figuras">
         <figure>
-          <img src="figuras/04_residuos.webp" width="1600" height="668" loading="lazy" decoding="async" alt="Histograma de los errores en escala logarítmica, centrado en cero, con el 90 % de los avisos entre un 25 % por debajo y un 36 % por encima de la tasación. A la derecha, el error por decil de precio: es mayor en los autos más baratos y en los más caros.">
-          <figcaption>Errores en los avisos de prueba (modelo del informe). El 90 % queda entre −25 % y +36 %.</figcaption>
+          <img src="figuras/04_residuos-800.webp" srcset="figuras/04_residuos-800.webp 800w, figuras/04_residuos.webp 1600w" sizes="(max-width: 860px) calc(100vw - 32px), 46rem" width="1600" height="668" loading="lazy" decoding="async" alt="Histograma de los errores en escala logarítmica, centrado en cero, con el 90&nbsp;% de los avisos entre un 25&nbsp;% por debajo y un 36&nbsp;% por encima de la tasación. A la derecha, el error por decil de precio: es mayor en los autos más baratos y en los más caros.">
+          <figcaption>Errores en los avisos de prueba (modelo del informe). El 90&nbsp;% queda entre −25&nbsp;% y +36&nbsp;%.</figcaption>
         </figure>
         <figure>
-          <img src="figuras/06_curva_aprendizaje.webp" width="1168" height="722" loading="lazy" decoding="async" alt="Curva de aprendizaje de Ridge: el error de validación baja de 0,27 a 0,22 a medida que crece el entrenamiento y todavía no se aplana del todo.">
+          <img src="figuras/06_curva_aprendizaje-800.webp" srcset="figuras/06_curva_aprendizaje-800.webp 800w, figuras/06_curva_aprendizaje.webp 1168w" sizes="(max-width: 860px) calc(100vw - 32px), 46rem" width="1168" height="722" loading="lazy" decoding="async" alt="Curva de aprendizaje de Ridge: el error de validación baja de 0,27 a 0,22 a medida que crece el entrenamiento y todavía no se aplana del todo.">
           <figcaption>Con más avisos, el error todavía baja: más datos ayudarían.</figcaption>
         </figure>
       </div>
@@ -245,7 +245,7 @@
       <ol class="pasos">
         <li>
           <h3>Los datos</h3>
-          <p>El 28 de octubre de 2026 bajamos los avisos de autos usados de Mercado Libre Uruguay con un scraper propio: <b>17.095 avisos únicos</b>, el 98,5 % de los publicados ese día. Respetando robots.txt URL por URL, con un pedido cada 4 a 8 segundos y un tope de 2.000 pedidos en todo el proyecto (se usaron 1.487). Sin datos personales: del vendedor solo se guardó si es particular o concesionaria.</p>
+          <p>El 28 de octubre de 2026 bajamos los avisos de autos usados de Mercado Libre Uruguay con un scraper propio: <b>17.095 avisos únicos</b>, el 98,5&nbsp;% de los publicados ese día. Respetando robots.txt URL por URL, con un pedido cada 4 a 8 segundos y un tope de 2.000 pedidos en todo el proyecto (se usaron 1.487). Sin datos personales: del vendedor solo se guardó si es particular o concesionaria.</p>
         </li>
         <li>
           <h3>La limpieza</h3>
@@ -263,13 +263,13 @@
           <h3>El modelo</h3>
           <p>Una regresión Ridge sobre el logaritmo del precio: cada característica multiplica el precio por un porcentaje. Usa marca, modelo, antigüedad (con pendiente propia para las 13 marcas más grandes), kilómetros, quién vende y lo que dice el título. Se comparó con la mediana de cada modelo, Lasso y un árbol de decisión.</p>
           <figure class="figura-sola">
-            <img src="figuras/03_depreciacion_marca.webp" width="1399" height="816" loading="lazy" decoding="async" alt="Precio mediano según la antigüedad para las seis marcas con más avisos, en escala logarítmica: todas caen casi en línea recta, unas más rápido que otras.">
+            <img src="figuras/03_depreciacion_marca-800.webp" srcset="figuras/03_depreciacion_marca-800.webp 800w, figuras/03_depreciacion_marca.webp 1399w" sizes="(max-width: 860px) calc(100vw - 32px), 46rem" width="1399" height="816" loading="lazy" decoding="async" alt="Precio mediano según la antigüedad para las seis marcas con más avisos, en escala logarítmica: todas caen casi en línea recta, unas más rápido que otras.">
             <figcaption>Cada marca pierde valor a su ritmo: por eso las grandes tienen pendiente propia.</figcaption>
           </figure>
         </li>
         <li>
           <h3>La validación</h3>
-          <p>El 20 % de los avisos quedó aparte hasta el final. Los avisos repetidos (mismo auto publicado dos veces) van siempre del mismo lado, para que el modelo no se evalúe con autos que ya vio. Los hiperparámetros se eligieron con validación cruzada de cinco folds sobre el resto.</p>
+          <p>El 20&nbsp;% de los avisos quedó aparte hasta el final. Los avisos repetidos (mismo auto publicado dos veces) van siempre del mismo lado, para que el modelo no se evalúe con autos que ya vio. Los hiperparámetros se eligieron con validación cruzada de cinco folds sobre el resto.</p>
         </li>
         <li>
           <h3>La herramienta</h3>
