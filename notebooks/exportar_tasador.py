@@ -162,6 +162,24 @@ for (ma, mo, an), g in normales.groupby(["marca", "modelo", "anio"]):
     if abs(s) >= 0.15:
         sesgo[f"{ma}|{mo}|{int(an)}"] = round(s, 3)
 
+# ---------- Datos agregados para los gráficos de la página ----------
+# Precio pedido según la antigüedad (mediana y cuartiles, solo agregados) y distribución del error
+# fuera de muestra: cuánto se aleja el precio publicado de la tasación, en tramos de 5 %.
+depreciacion = []
+for a, g in normales[normales["antiguedad"].between(0, 25)].groupby("antiguedad"):
+    p25, p50, p75 = np.quantile(g["precio_usd"], [0.25, 0.5, 0.75])
+    depreciacion.append({"a": int(a), "n": int(len(g)), "p25": int(round(p25, -2)), "p50": int(round(p50, -2)), "p75": int(round(p75, -2))})
+desvio = np.exp(df["oof"].to_numpy()) - 1           # precio publicado / tasación − 1
+bordes = np.arange(-0.5, 0.5001, 0.05)
+conteo = np.histogram(np.clip(desvio, -0.4999, 0.4999), bins=bordes)[0]
+graficos = {
+    "depreciacion": depreciacion,
+    "errores": {"desde": -50, "paso": 5, "conteos": conteo.tolist(), "n": int(len(desvio)),
+                "p25": round(float(np.quantile(desvio, 0.25)) * 100, 1), "p75": round(float(np.quantile(desvio, 0.75)) * 100, 1),
+                "dentro_10": round(float(np.mean(np.abs(desvio) <= 0.10)) * 100, 1),
+                "dentro_20": round(float(np.mean(np.abs(desvio) <= 0.20)) * 100, 1)},
+}
+
 # ---------- Casos para verificar el JavaScript ----------
 # Grilla sintética (no son avisos): modelos frecuentes y raros, años extremos, km bajos y altos,
 # vendedores y datos del título. Incluye un modelo sin coeficiente propio y un 2027.
@@ -200,7 +218,7 @@ salida = {
     "residuo_p05": round(float(q05), 4), "residuo_p25": round(float(q25), 4),
     "residuo_p75": round(float(q75), 4), "residuo_p95": round(float(q95), 4),
     "confianza": {"reglas": REGLAS, "niveles": niveles},
-    "sesgo": sesgo, "catalogo": catalogo, "atipicos": atipicos, "opciones": opciones,
+    "sesgo": sesgo, "catalogo": catalogo, "atipicos": atipicos, "opciones": opciones, "graficos": graficos,
     "meta": {"avisos": int(len(df)), "train": int(len(tr)), "test": int(len(te)), "fecha": FECHA,
              "modelo": "Ridge", "variante": C.get("variante", "A"), "alpha": C["alpha"],
              "error_mediano_pct": round(error_mediano, 1), "atipicos": int(df["atipico"].sum())},

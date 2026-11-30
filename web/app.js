@@ -265,8 +265,17 @@
 
   // ---------- Precio ----------
   let anterior = null, autoAnterior = null, animacion = null;
-  function contar(destino) {
+  // El número cuenta hasta la tasación nueva; la raya roja barre solo cuando cambia el auto
+  // (marca, modelo o año), no con cada tecla del precio del aviso ni al mover los km.
+  let autoBarrido = null;
+  function contar(destino, auto) {
     const e = $('monto');
+    const b = $('barrido');
+    if (auto !== autoBarrido) {
+      autoBarrido = auto;
+      if (!reducido && b.animate) b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    }
+    if (anterior && Math.abs(destino / anterior - 1) < 1e-9) return;   // la tasación no cambió
     if (animacion) cancelAnimationFrame(animacion);
     if (reducido) { e.textContent = miles(destino); return; }
     const desde = anterior || destino * 0.6, t0 = performance.now(), dur = anterior ? 600 : 1200;
@@ -276,8 +285,6 @@
       if (k < 1) animacion = requestAnimationFrame(paso);
     };
     animacion = requestAnimationFrame(paso);
-    const b = $('barrido');
-    if (b.animate) b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   }
 
   function textoConfianza(a, c) {
@@ -543,7 +550,7 @@
     const t = T.terminos(M, a);
     const pred = Math.exp(t.base + t.ant + t.km + t.vend + t.tit);
     const c = T.confianza(M, a), nivel = NIVELES[c.nivel];
-    contar(pred);
+    contar(pred, a.marca + '|' + a.modelo + '|' + a.anio);
     const auto = nombreAuto(a) + ' ' + a.anio;
     $('que-auto').textContent = auto + ', ' + miles(a.km) + ' km, ' + (a.vendedor === 'particular' ? 'particular' : 'concesionaria');
     const rango = $('rango');
@@ -717,6 +724,116 @@
       else cargar(e, (chapas.find(([x]) => x.marca === e.marca && x.modelo === e.modelo && x.anio === e.anio && x.km === e.km) || [])[1] || null);
     } else if (chapas.length) cargar(chapas[0][0], chapas[0][1]);
   }
+  // ---------- Gráficos de "Qué tan preciso es" y "Cómo se hizo" ----------
+  // Datos agregados que exporta exportar_tasador.py (no hay avisos individuales).
+  function tip(lienzo) {
+    let t = lienzo.querySelector('.tip');
+    if (!t) { t = nodo('div', 'tip'); t.setAttribute('aria-hidden', 'true'); lienzo.append(t); }
+    return t;
+  }
+  function mostrarTip(lienzo, x, y, texto) {
+    const t = tip(lienzo);
+    t.textContent = texto;
+    const medio = t.offsetWidth / 2 + 4;
+    t.style.left = Math.max(medio, Math.min(lienzo.clientWidth - medio, x)) + 'px';
+    t.style.top = y + 'px';
+    t.classList.add('ver');
+  }
+  const ocultarTip = (lienzo) => { const t = lienzo.querySelector('.tip'); if (t) t.classList.remove('ver'); };
+  const conSigno = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' %';
+
+  function graficoErrores() {
+    const G = M.graficos.errores, lienzo = document.querySelector('#g-errores .lienzo');
+    if (!lienzo) return;
+    const W = Math.max(260, lienzo.clientWidth), H = W < 480 ? 190 : 230, m = { l: 4, r: 4, t: 22, b: 34 };
+    const n = G.conteos.length, max = Math.max(...G.conteos), ancho = (W - m.l - m.r) / n;
+    const x = (p) => m.l + (p - G.desde) / (G.paso * n) * (W - m.l - m.r);
+    const s = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'aria-hidden': 'true', focusable: 'false' });
+    el('rect', { x: x(-10), y: m.t - 6, width: x(10) - x(-10), height: H - m.b - m.t + 6, fill: 'var(--gris-ruta)', rx: 3 }, s);
+    el('text', { x: x(0), y: m.t - 10, 'text-anchor': 'middle', class: 'g-fuerte' }, s).textContent = '±10 %';
+    const barras = [];
+    G.conteos.forEach((c, i) => {
+      const desde = G.desde + i * G.paso, h = Math.max(1, c / max * (H - m.t - m.b - 4));
+      const dentro = desde >= -10 && desde + G.paso <= 10;
+      barras.push(el('rect', { x: (m.l + i * ancho + 1).toFixed(1), y: (H - m.b - h).toFixed(1), width: Math.max(1, ancho - 2).toFixed(1), height: h.toFixed(1), rx: 2, class: dentro ? 'g-barra dentro' : 'g-barra' }, s));
+    });
+    el('line', { x1: x(0), x2: x(0), y1: m.t - 2, y2: H - m.b, stroke: 'var(--rojo)', 'stroke-width': 2 }, s);
+    el('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: 'var(--gris-medio)', 'stroke-width': 1 }, s);
+    for (const v of [-50, -25, 0, 25, 50]) {
+      el('text', { x: x(v), y: H - m.b + 18, 'text-anchor': v === -50 ? 'start' : v === 50 ? 'end' : 'middle', class: v === 0 ? 'g-rojo' : '' }, s).textContent = v === 0 ? 'tasación' : conSigno(v);
+    }
+    el('text', { x: m.l, y: H - 2, 'text-anchor': 'start' }, s).textContent = 'piden menos';
+    el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, s).textContent = 'piden más';
+    // Zonas de hover del alto completo, más fáciles de acertar que la barra.
+    G.conteos.forEach((c, i) => {
+      const desde = G.desde + i * G.paso;
+      const rango = i === 0 ? '45 % o más por debajo' : i === n - 1 ? '45 % o más por encima' : 'Entre ' + conSigno(desde) + ' y ' + conSigno(desde + G.paso);
+      const texto = rango + ': ' + miles(c) + ' avisos (' + (c / G.n * 100).toFixed(1).replace('.', ',') + ' %)';
+      const z = el('rect', { x: m.l + i * ancho, y: 0, width: ancho, height: H - m.b, fill: 'transparent' }, s);
+      z.addEventListener('pointerenter', () => { barras[i].classList.add('activa'); mostrarTip(lienzo, m.l + i * ancho + ancho / 2, Number(barras[i].getAttribute('y')) - 8, texto); });
+      z.addEventListener('pointerleave', () => { barras[i].classList.remove('activa'); ocultarTip(lienzo); });
+    });
+    lienzo.replaceChildren(s);
+  }
+
+  function graficoDepreciacion() {
+    const lienzo = document.querySelector('#g-depreciacion .lienzo');
+    if (!lienzo) return;
+    const D = M.graficos.depreciacion.filter((d) => d.a <= 20), A = 20;
+    const W = Math.max(260, lienzo.clientWidth), H = W < 480 ? 220 : 270, m = { l: 52, r: 10, t: 12, b: 30 };
+    const paso = 10000, tope = Math.ceil(Math.max(...D.map((d) => d.p75)) / paso) * paso;
+    const x = (a) => m.l + a / A * (W - m.l - m.r), y = (v) => m.t + (1 - v / tope) * (H - m.t - m.b);
+    const s = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'aria-hidden': 'true', focusable: 'false' });
+    for (let v = 0; v <= tope; v += paso) {
+      el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v ? 'var(--gris-claro)' : 'var(--gris-medio)', 'stroke-width': 1 }, s);
+      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, s).textContent = v ? miles(v) : '0';
+    }
+    for (const a of W < 480 ? [0, 10, 20] : [0, 5, 10, 15, 20]) el('text', { x: x(a), y: H - m.b + 18, 'text-anchor': a === 0 ? 'start' : a === A ? 'end' : 'middle' }, s).textContent = a === 0 ? 'del año' : a + ' años';
+    const franja = D.map((d) => x(d.a).toFixed(1) + ' ' + y(d.p75).toFixed(1)).concat(D.slice().reverse().map((d) => x(d.a).toFixed(1) + ' ' + y(d.p25).toFixed(1)));
+    el('path', { d: 'M' + franja.join(' L') + ' Z', fill: '#DADEE4', opacity: 0.75 }, s);
+    el('path', { d: 'M' + D.map((d) => x(d.a).toFixed(1) + ' ' + y(d.p50).toFixed(1)).join(' L'), fill: 'none', stroke: 'var(--asfalto)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, s);
+    const en = (a) => D.find((d) => d.a === a);
+    // Etiquetas directas: la franja, arriba de su borde; la línea, debajo de ella donde la franja ya es angosta.
+    const aF = W < 480 ? 8 : 7, aL = W < 480 ? 13 : 14;
+    el('text', { x: x(aF), y: y(en(aF).p75) - 8, 'text-anchor': 'start' }, s).textContent = 'la mitad de los avisos';
+    el('text', { x: x(aL), y: y(en(aL).p25) + 16, 'text-anchor': 'start', class: 'g-fuerte' }, s).textContent = 'precio mediano';
+    const guia = el('line', { y1: m.t, y2: H - m.b, stroke: 'var(--asfalto)', 'stroke-width': 1, opacity: 0 }, s);
+    const punto = el('circle', { r: 5, fill: 'var(--asfalto)', stroke: 'var(--blanco)', 'stroke-width': 2, opacity: 0 }, s);
+    const zona = el('rect', { x: m.l, y: 0, width: W - m.l - m.r, height: H - m.b, fill: 'transparent' }, s);
+    const mover = (e) => {
+      const r = s.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width);
+      const a = Math.max(0, Math.min(A, Math.round((px - m.l) / (W - m.l - m.r) * A))), d = en(a);
+      guia.setAttribute('x1', x(a)); guia.setAttribute('x2', x(a)); guia.setAttribute('opacity', 0.35);
+      punto.setAttribute('cx', x(a)); punto.setAttribute('cy', y(d.p50)); punto.setAttribute('opacity', 1);
+      mostrarTip(lienzo, x(a), y(d.p75) - 10, (a ? plural(a, 'año', 'años') : 'Del año') + ': ' + usd(d.p50) + ', la mitad entre ' + miles(d.p25) + ' y ' + miles(d.p75));
+    };
+    zona.addEventListener('pointermove', mover);
+    zona.addEventListener('pointerdown', mover);
+    zona.addEventListener('pointerleave', () => { guia.setAttribute('opacity', 0); punto.setAttribute('opacity', 0); ocultarTip(lienzo); });
+    lienzo.replaceChildren(s);
+  }
+
+  function iniciarGraficos() {
+    if (!M.graficos) return;
+    const E = M.graficos.errores, D = M.graficos.depreciacion;
+    const pon = (k, t) => document.querySelectorAll('[data-dato="' + k + '"]').forEach((e) => { e.textContent = t; });
+    pon('dentro10', Math.round(E.dentro_10) + ' %');
+    pon('dentro20', Math.round(E.dentro_20) + ' %');
+    // Ritmo anual: pendiente de log(precio mediano) entre 1 y 20 años (mínimos cuadrados).
+    const pts = D.filter((d) => d.a >= 1 && d.a <= 20), mx = pts.reduce((s, d) => s + d.a, 0) / pts.length;
+    const my = pts.reduce((s, d) => s + Math.log(d.p50), 0) / pts.length;
+    const b = pts.reduce((s, d) => s + (d.a - mx) * (Math.log(d.p50) - my), 0) / pts.reduce((s, d) => s + (d.a - mx) ** 2, 0);
+    pon('anual', pctSin(1 - Math.exp(b), 0));
+    const dibujar = () => { graficoErrores(); graficoDepreciacion(); };
+    dibujar();
+    if (window.ResizeObserver) {
+      let ancho = 0;
+      new ResizeObserver(() => { const w = document.querySelector('.info-cuerpo').clientWidth; if (Math.abs(w - ancho) > 2) { ancho = w; dibujar(); } })
+        .observe(document.querySelector('#precision .info-cuerpo'));
+    }
+  }
+
   let motorDesplegable = null;
   iniciar();
+  iniciarGraficos();
 })();
