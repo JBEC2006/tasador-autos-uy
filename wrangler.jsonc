@@ -1,0 +1,14 @@
+{
+  // Sitio estático en Cloudflare Workers (static assets, sin script). Se publica solo la carpeta web/.
+  // Deploy: npx wrangler deploy
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tasador-autos-uy",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./web",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}
