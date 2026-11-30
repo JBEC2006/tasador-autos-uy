@@ -45,6 +45,67 @@
     return e;
   };
 
+  // ---------- Bloques que aparecen y desaparecen sin salto ----------
+  // La altura (con márgenes y relleno) y la opacidad se animan; con movimiento reducido, o durante la
+  // carga inicial, el cambio es directo.
+  let animarBloques = false;
+  const sinAnimar = () => reducido || !animarBloques || !Element.prototype.animate;
+  const CERO = { height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 };
+  function medida(el) {
+    const cs = getComputedStyle(el);
+    return { height: el.offsetHeight + 'px', marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 };
+  }
+  function animarAltura(el, desde, hasta, entra, alTerminar) {
+    el.style.overflow = 'hidden';
+    const an = el.animate([desde, hasta], entra
+      ? { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+      : { duration: 280, easing: 'cubic-bezier(.4, 0, .6, 1)' });
+    an.onfinish = () => { el.style.overflow = ''; if (alTerminar) alTerminar(); };
+    an.oncancel = () => { el.style.overflow = ''; };
+  }
+  // Para bloques comunes: se ocultan con el atributo hidden al terminar de plegarse.
+  function plegar(el, ver) {
+    if (ver === (!el.hidden && !el.saliendo)) return;
+    el.getAnimations().forEach((x) => x.cancel());
+    el.saliendo = false;
+    if (sinAnimar()) { el.hidden = !ver; return; }
+    if (ver) { el.hidden = false; animarAltura(el, CERO, medida(el), true); }
+    else { el.saliendo = true; animarAltura(el, medida(el), CERO, false, () => { el.saliendo = false; el.hidden = true; }); }
+  }
+  // Para regiones vivas (aria-live / role=status): no se ocultan, se vacían, así el lector de
+  // pantalla sigue anunciando lo que aparece. Sin contenido, ocupan cero.
+  function ponerTexto(el, ...contenido) {
+    const queda = contenido.filter((c) => c !== '' && c != null);
+    if (queda.length === 1 && typeof queda[0] === 'string' && !el.vaciando && el.textContent === queda[0] && !el.children.length) return;
+    const estabaVacio = el.vaciando || (!el.textContent && !el.children.length);
+    el.getAnimations().forEach((x) => x.cancel());
+    el.vaciando = false;
+    if (sinAnimar() || (estabaVacio && !queda.length)) { el.replaceChildren(...queda); return; }
+    if (!queda.length) { el.vaciando = true; animarAltura(el, medida(el), CERO, false, () => { el.vaciando = false; el.replaceChildren(); }); return; }
+    el.replaceChildren(...queda);
+    if (estabaVacio) animarAltura(el, CERO, medida(el), true);
+  }
+  // "Más datos del aviso": abre y cierra deslizando, en lugar del salto nativo de <details>.
+  function abrirDetalles(d, abrir) {
+    if (abrir === (d.open && !d.classList.contains('cerrando'))) return;
+    d.getAnimations().forEach((x) => x.cancel());
+    d.classList.remove('cerrando');
+    if (sinAnimar()) { d.open = abrir; return; }
+    const sum = d.querySelector('summary');
+    const cerrado = () => (sum.getBoundingClientRect().bottom - d.getBoundingClientRect().top) + 'px';
+    const desde = d.offsetHeight + 'px';
+    if (abrir) {
+      d.open = true;
+      animarAltura(d, { height: desde }, { height: d.offsetHeight + 'px' }, true);
+      d.querySelectorAll(':scope > :not(summary)').forEach((h, i) => h.animate(
+        [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 420, delay: 60 + i * 50, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }));
+    } else {
+      d.classList.add('cerrando');
+      animarAltura(d, { height: desde }, { height: cerrado() }, false, () => { d.classList.remove('cerrando'); d.open = false; });
+    }
+  }
+
   // ---------- Catálogo ----------
   const porAnio = (ma, mo) => (M.catalogo[ma] || {})[mo] || {};
   const atipicosDe = (ma, mo, an) => (((M.atipicos[ma] || {})[mo] || {})[an]) || [];
@@ -316,7 +377,7 @@
   function mostrarSesgo(a) {
     const p = $('sesgo');
     const s = M.sesgo[a.marca + '|' + a.modelo + '|' + a.anio];
-    if (s == null || !sinTitulo(a)) { p.hidden = true; return; }
+    if (s == null || !sinTitulo(a)) { plegar(p, false); return; }
     const n = (porAnio(a.marca, a.modelo)[a.anio] || []).length;
     const dif = Math.exp(s) - 1;
     p.replaceChildren(
@@ -325,9 +386,9 @@
     );
     const b = nodo('button', null, 'cargalos');
     b.type = 'button';
-    b.addEventListener('click', () => { $('mas-datos').open = true; $('combustible-btn').focus(); });
+    b.addEventListener('click', () => { abrirDetalles($('mas-datos'), true); $('combustible-btn').focus({ preventScroll: true }); $('mas-datos').scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'nearest' }); });
     p.append(b, '.');
-    p.hidden = false;
+    plegar(p, true);
   }
 
   // ---------- Velocímetro ----------
@@ -442,10 +503,10 @@
     const reales = porAnio(a.marca, a.modelo)[a.anio] || [], at = atipicosDe(a.marca, a.modelo, a.anio);
     const auto = nombreAuto(a) + ' ' + a.anio;
     $('franja-titulo').textContent = reales.length ? plural(reales.length, 'aviso real', 'avisos reales') + ' de ' + auto : 'No hay avisos de ' + auto + ' en los datos';
-    $('franja-nota').textContent = at.length
+    ponerTexto($('franja-nota'), at.length
       ? 'No se muestran ' + plural(at.length, 'aviso atípico', 'avisos atípicos') + ' (' + at.map(usd).join(', ') + '): ' +
         (at.length === 1 ? 'pide' : 'piden') + ' más del doble o menos de la mitad de lo esperable, a menudo por un año o un precio mal cargado.'
-      : '';
+      : '');
     const clave = a.marca + '|' + a.modelo + '|' + a.anio;
     const nueva = clave !== franjaClave;
     if (nueva || pred < franjaEscala.lo || pred > franjaEscala.hi) {
@@ -461,18 +522,29 @@
   function ubicarMarcadores(a, pred) {
     const W = franjaAncho, X0 = 10, X1 = W - 10, { lo, hi } = franjaEscala;
     const xs = (v) => X0 + (v - lo) / (hi - lo) * (X1 - X0);
-    const ubicar = (id, v, etiqueta, derecha) => {
+    // La etiqueta va hacia el lado preferido si entra y si no, hacia el otro (medida con el ancho real
+    // del texto). Si la larga no entra de ningún lado, se usa la corta.
+    const ubicar = (id, v, etiquetas, derecha) => {
       const g = $(id), x = Math.max(X0, Math.min(X1, xs(v))), t = g.querySelector('text');
-      const haciaDerecha = derecha ? x < W - 150 : x < 150;
-      t.textContent = etiqueta; t.setAttribute('x', haciaDerecha ? 9 : -9); t.setAttribute('text-anchor', haciaDerecha ? 'start' : 'end');
+      let haciaDerecha = derecha;
+      for (const [k, etiqueta] of etiquetas.entries()) {
+        t.textContent = etiqueta;
+        const ancho = (t.getComputedTextLength() || etiqueta.length * 7.5) + 12;
+        const cabeDer = x + ancho <= W, cabeIzq = x - ancho >= 0;
+        if (cabeDer || cabeIzq || k === etiquetas.length - 1) {
+          haciaDerecha = (cabeDer && cabeIzq) ? derecha : cabeDer || (!cabeIzq && W - x >= x);
+          break;
+        }
+      }
+      t.setAttribute('x', haciaDerecha ? 9 : -9); t.setAttribute('text-anchor', haciaDerecha ? 'start' : 'end');
       g.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
     };
     const pubDerecha = a.publicado ? a.publicado >= pred : true;
-    ubicar('m-tas', pred, 'tasación ' + usd(pred), !pubDerecha);
+    ubicar('m-tas', pred, ['tasación ' + usd(pred), usd(pred)], !pubDerecha);
     const gp = $('m-pub');
     if (a.publicado) {
       const fuera = a.publicado < lo || a.publicado > hi;
-      ubicar('m-pub', a.publicado, fuera ? 'tu aviso, ' + usd(a.publicado) : 'tu aviso', pubDerecha);
+      ubicar('m-pub', a.publicado, fuera ? ['tu aviso, ' + usd(a.publicado), usd(a.publicado)] : ['tu aviso'], pubDerecha);
       gp.style.opacity = 1;
     } else gp.style.opacity = 0;
   }
@@ -574,10 +646,11 @@
     $('pista-anio').textContent = a.anio > M.anio_ref ? 'Modelo ' + a.anio + ': se tasa como un auto del año.'
       : pa.length ? plural(pa.length, 'aviso', 'avisos') + ' de este año en los datos' : 'No hay avisos de este año: la tasación sale de los años vecinos.';
     const nota = $('km-nota');
-    nota.classList.toggle('aviso', a.kmBruto > KM_MAX || a.kmBruto > REGLAS.km_alto);
-    nota.textContent = a.kmBruto < KM_MIN ? 'Con menos de 1.000 km se tasa como 1.000 km: casi no hay avisos de autos usados con tan pocos.'
+    const textoKm = a.kmBruto < KM_MIN ? 'Con menos de 1.000 km se tasa como 1.000 km: casi no hay avisos de autos usados con tan pocos.'
       : a.kmBruto > KM_MAX ? 'El tasador llega hasta ' + miles(KM_MAX) + ' km: se tasa con ese valor.'
         : a.kmBruto > REGLAS.km_alto ? 'Más de ' + miles(REGLAS.km_alto) + ' km: casi no hay avisos así.' : '';
+    if (textoKm) nota.classList.toggle('aviso', a.kmBruto > KM_MAX || a.kmBruto > REGLAS.km_alto);
+    ponerTexto(nota, textoKm);
     medidor(a, pred); franja(a, pred); desglose(a, t, pred);
     pintarDesplegables();
     $('bp-auto').textContent = auto + ', ' + miles(a.km) + ' km';
@@ -635,14 +708,16 @@
   function actualizarSegmento() { document.querySelector('.segmento').classList.toggle('derecha', $('v-conc').checked); }
 
   // ---------- Compartir ----------
-  function mensaje(t) { const m = $('copiado'); m.replaceChildren(t); clearTimeout(mensaje.reloj); mensaje.reloj = setTimeout(() => m.replaceChildren(), 5000); }
+  function mensaje(t) { const m = $('copiado'); ponerTexto(m, t); clearTimeout(mensaje.reloj); mensaje.reloj = setTimeout(() => ponerTexto(m), 5000); }
   function urlActual() { return new URL(consulta(leer()), location.href).href; }
   async function copiar() {
     tocado = true;
     const url = urlActual();
     try { history.replaceState(null, '', consulta(leer())); } catch (e) { /* sin historial */ }
     try {
-      await navigator.clipboard.writeText(url);
+      // Algunos navegadores embebidos (el de LinkedIn, por ejemplo) dejan la promesa colgada esperando un
+      // permiso que nunca llega: después de 1,2 s se pasa al método alternativo.
+      await Promise.race([navigator.clipboard.writeText(url), new Promise((_, no) => setTimeout(no, 1200))]);
       mensaje('Link copiado. Quien lo abra ve esta misma tasación.');
       return;
     } catch (e) { /* navegadores embebidos sin portapapeles */ }
@@ -655,7 +730,8 @@
     if (ok) { mensaje('Link copiado. Quien lo abra ve esta misma tasación.'); return; }
     const m = $('copiado'), input = document.createElement('input');
     input.value = url; input.readOnly = true; input.setAttribute('aria-label', 'Link de esta tasación');
-    m.replaceChildren('Copiá este link:', document.createElement('br'), input);
+    clearTimeout(mensaje.reloj);
+    ponerTexto(m, 'Copiá este link:', document.createElement('br'), input);
     input.focus(); input.select();
   }
 
@@ -664,7 +740,8 @@
     const barra = $('barra-precio');
     if (!('IntersectionObserver' in window)) return;
     let resultadoVisible = false, debajo = true;
-    const pintar = () => { barra.hidden = resultadoVisible || !debajo; };
+    // Entra y sale deslizándose desde abajo (clase "oculta"); oculta, no se puede enfocar (inert).
+    const pintar = () => { const ocultar = resultadoVisible || !debajo; barra.classList.toggle('oculta', ocultar); barra.inert = ocultar; };
     new IntersectionObserver(([e]) => {
       resultadoVisible = e.isIntersecting;
       debajo = e.boundingClientRect.top > 0;
@@ -722,6 +799,7 @@
       });
     }
     vigilarBarra();
+    $('mas-datos').querySelector('summary').addEventListener('click', (e) => { e.preventDefault(); abrirDetalles($('mas-datos'), !$('mas-datos').open || $('mas-datos').classList.contains('cerrando')); });
 
     const u = desdeUrl();
     if (u) {
@@ -730,6 +808,7 @@
       if (!e.modelo) { $('marca').value = e.marca; llenarModelos(e.marca); llenarAnios(); ponerKm(e.km, 'codigo'); marcarChapa(null); tasar(false); }
       else cargar(e, (chapas.find(([x]) => x.marca === e.marca && x.modelo === e.modelo && x.anio === e.anio && x.km === e.km) || [])[1] || null);
     } else if (chapas.length) cargar(chapas[0][0], chapas[0][1]);
+    requestAnimationFrame(() => { animarBloques = true; });
   }
   // ---------- Gráficos de "Qué tan preciso es" y "Cómo se hizo" ----------
   // Datos agregados que exporta exportar_tasador.py (no hay avisos individuales).
@@ -843,6 +922,8 @@
   let motorDesplegable = null;
   iniciar();
   iniciarGraficos();
+  // Las etiquetas del gráfico de avisos se ubican midiendo el texto: se vuelven a medir con la fuente final.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (ultimo) ubicarMarcadores(ultimo.a, ultimo.pred); });
 })();
 
 /* Menú del celular: botón de tres rayas que abre las secciones. Aparte del tasador, para que ande

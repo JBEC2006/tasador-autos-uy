@@ -100,7 +100,6 @@ button, label, summary, .chapa, a { -webkit-tap-highlight-color: transparent; }
   .velo.ver { opacity: 1; visibility: visible; transition: opacity .5s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
   html.menu-abierto { overflow: hidden; }
   html.menu-abierto .barra-precio { opacity: 0; pointer-events: none; }
-  .barra-precio { transition: opacity .3s; }
 }
 
 /* ---------- Portada ---------- */
@@ -180,7 +179,7 @@ h1 { font-size: clamp(2.35rem, 5.2vw, 4.1rem); font-weight: 800; font-stretch: 1
 fieldset { border: 0; min-width: 0; }
 legend { padding: 0; }
 .pista { font-size: .875rem; color: var(--gris); margin-top: .4rem; }
-.pista:empty { display: none; }
+.pista:empty { margin: 0; }
 .pista.aviso { color: var(--rojo-osc); font-weight: 600; }
 
 /* Desplegables propios: el <select> queda oculto como fuente de datos y esto es lo que se ve */
@@ -202,6 +201,9 @@ legend { padding: 0; }
   opacity: 0; visibility: hidden; transform: translateY(-8px); transform-origin: top;
   transition: opacity .18s var(--curva), transform .28s var(--curva), visibility 0s .28s; }
 .panel.derecha { left: auto; right: 0; }
+/* El último campo de una fila abre hacia la izquierda: así su panel, aunque esté oculto, nunca
+   sobresale de la pantalla (un elemento invisible igual ensancha la página en el celular). */
+.tres > :last-child .panel { left: auto; right: 0; }
 .panel.arriba { top: auto; bottom: calc(100% + 8px); transform: translateY(8px); transform-origin: bottom; }
 .abierto .panel { opacity: 1; visibility: visible; transform: none; transition: opacity .18s var(--curva), transform .28s var(--curva), visibility 0s; }
 .buscador { display: flex; align-items: center; gap: .55rem; padding: .55rem .9rem; border-bottom: 1px solid var(--gris-claro); }
@@ -264,6 +266,7 @@ summary i { position: relative; width: 14px; height: 14px; flex: none; }
 summary i::before, summary i::after { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--asfalto); transition: transform .3s var(--curva); }
 summary i::after { transform: rotate(90deg); }
 details[open] summary i::after { transform: rotate(0); }
+details.cerrando summary i::after { transform: rotate(90deg); }
 summary small { font-weight: 500; color: var(--gris); font-size: .875rem; margin-left: .4rem; }
 details > .pista { margin: 0 0 .2rem; }
 .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1rem; }
@@ -372,6 +375,10 @@ details > .pista { margin: 0 0 .2rem; }
 .bp-auto { grid-area: auto; font-size: .8rem; color: #C9CDD4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bp-monto { grid-area: monto; font-size: 1.35rem; font-weight: 800; font-stretch: 118%; line-height: 1.1; }
 .bp-ver { grid-area: ver; font-size: .9rem; font-weight: 700; padding: .5rem .8rem; border: 2px solid var(--blanco); border-radius: 6px; }
+/* Entra deslizándose desde abajo y sale igual, más rápido; nunca aparece ni desaparece de golpe. */
+.barra-precio { transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .4s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+.barra-precio.oculta { transform: translateY(calc(100% + 16px)); opacity: 0; visibility: hidden;
+  transition: transform .34s cubic-bezier(.4, 0, .6, 1), opacity .28s cubic-bezier(.4, 0, .6, 1), visibility 0s linear .34s; }
 .barra-precio:focus-visible { outline-color: var(--amarillo); outline-offset: -4px; }
 @media (min-width: 961px) { .barra-precio { display: none !important; } }
 
@@ -478,6 +485,7 @@ figure figcaption { font-size: .875rem; color: var(--gris); margin-top: .5rem; }
 .pie { background: var(--asfalto); color: #A6ACB6; font-size: .875rem; padding-bottom: 6rem; }
 .pie p { padding-top: 1.2rem; background: linear-gradient(rgba(255, 255, 255, .12), rgba(255, 255, 255, .12)) var(--margen) 0 / calc(100% - 2 * var(--margen)) 1px no-repeat; }
 @media (min-width: 961px) { .pie { padding-bottom: 2.5rem; } }
+.pie a { color: var(--blanco); }
 .sin-js { padding-block: 1rem; font-weight: 700; color: var(--rojo-osc); }
 
 /* Entrada: un solo momento orquestado al cargar */
