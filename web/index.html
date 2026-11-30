@@ -13,8 +13,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_UY">
 <meta property="og:site_name" content="Tasador de autos usados">
-<meta property="og:title" content="¿Cuánto se pide por tu auto? Tasador de autos usados en Uruguay">
-<meta property="og:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026).">
+<meta property="og:title" content="¿Cuánto se pide por tu auto? Tasador de usados en Uruguay">
+<meta property="og:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026), error mediano 9,3 %.">
 <meta property="og:url" content="https://tasador-autos-uy.pages.dev/">
 <meta property="og:image" content="https://tasador-autos-uy.pages.dev/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -22,8 +22,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tasador de autos usados en Uruguay: un Chevrolet Onix 2019 con 90.000 km se tasa en unos USD 11.500.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="¿Cuánto se pide por tu auto? Tasador de autos usados en Uruguay">
-<meta name="twitter:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026).">
+<meta name="twitter:title" content="¿Cuánto se pide por tu auto? Tasador de usados en Uruguay">
+<meta name="twitter:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026), error mediano 9,3 %.">
 <meta name="twitter:image" content="https://tasador-autos-uy.pages.dev/og.jpg">
 <meta name="twitter:image:alt" content="Tasador de autos usados en Uruguay: un Chevrolet Onix 2019 con 90.000 km se tasa en unos USD 11.500.">
 
@@ -73,6 +73,11 @@
       <p class="bajada">Elegí marca, modelo, año y kilómetros y te mostramos el precio típico de publicación en Uruguay. Lo calcula un modelo entrenado con <span data-dato="avisos">16.581</span> avisos de Mercado Libre de octubre de 2026.</p>
       <div class="ejemplos" id="ejemplos" role="group" aria-labelledby="ejemplos-et">
         <span id="ejemplos-et">Probá con</span>
+        <!-- En el HTML (no generadas con JS) para que ocupen su lugar desde el primer pintado. -->
+        <button type="button" class="chapa" aria-pressed="false" data-marca="Chevrolet" data-modelo="Onix" data-anio="2019" data-km="90000"><span class="banda" aria-hidden="true">URUGUAY</span><span class="texto"><span class="ch-auto">Onix 2019</span><span class="ch-km">90.000 km</span></span></button>
+        <button type="button" class="chapa" aria-pressed="false" data-marca="Toyota" data-modelo="Hilux" data-anio="2018" data-km="150000"><span class="banda" aria-hidden="true">URUGUAY</span><span class="texto"><span class="ch-auto">Hilux 2018</span><span class="ch-km">150.000 km</span></span></button>
+        <button type="button" class="chapa" aria-pressed="false" data-marca="Volkswagen" data-modelo="Gol" data-anio="2012" data-km="120000"><span class="banda" aria-hidden="true">URUGUAY</span><span class="texto"><span class="ch-auto">Gol 2012</span><span class="ch-km">120.000 km</span></span></button>
+        <button type="button" class="chapa" aria-pressed="false" data-marca="Suzuki" data-modelo="Swift" data-anio="2020" data-km="50000"><span class="banda" aria-hidden="true">URUGUAY</span><span class="texto"><span class="ch-auto">Swift 2020</span><span class="ch-km">50.000 km</span></span></button>
       </div>
     </div>
     <svg id="auto-intro" viewBox="0 0 800 300" aria-hidden="true" focusable="false">

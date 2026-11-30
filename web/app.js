@@ -10,12 +10,6 @@
   const KM_MIN = 1000, KM_MAX = 500000, PRECIO_MAX = 2000000;
   const P05 = M.residuo_p05, P95 = M.residuo_p95;
   const NIVELES = M.confianza.niveles, REGLAS = M.confianza.reglas;
-  const EJEMPLOS = [
-    { t: 'Onix 2019 · 90.000 km', marca: 'Chevrolet', modelo: 'Onix', anio: 2019, km: 90000 },
-    { t: 'Hilux 2018 · 150.000 km', marca: 'Toyota', modelo: 'Hilux', anio: 2018, km: 150000 },
-    { t: 'Gol 2012 · 120.000 km', marca: 'Volkswagen', modelo: 'Gol', anio: 2012, km: 120000 },
-    { t: 'Swift 2020 · 50.000 km', marca: 'Suzuki', modelo: 'Swift', anio: 2020, km: 50000 }
-  ];
   // "Eléctrico" se muestra como combustible, pero en los datos casi todos los eléctricos vienen
   // marcados como cilindrada 0.0 y sin combustible (172 de 176): así lo tasa el modelo.
   const COMBUSTIBLES = [['sin_dato', 'No dice'], ['nafta', 'Nafta'], ['diesel', 'Diésel'], ['hibrido', 'Híbrido'], ['electrico', 'Eléctrico']];
@@ -677,19 +671,13 @@
     const motores = M.opciones.motor_titulo.filter((v) => v !== 'sin_dato' && v !== '0.0').sort((a, b) => Number(a) - Number(b));
     opciones($('motor'), ['sin_dato'].concat(motores), (v) => (v === 'sin_dato' ? 'No dice' : v));
 
-    const ej = $('ejemplos');
+    // Las chapas de ejemplo están en el HTML; acá solo se conectan (y se esconde la que no exista en los datos).
     const chapas = [];
-    EJEMPLOS.forEach((e) => {
-      if (!porAnio(e.marca, e.modelo)[e.anio]) return;
-      const b = nodo('button', 'chapa');
-      b.type = 'button'; b.setAttribute('aria-pressed', 'false');
-      const [auto, km] = e.t.split(' · ');
-      const texto = nodo('span', 'texto');
-      texto.append(nodo('span', 'ch-auto', auto), nodo('span', 'ch-km', km));
-      b.append(nodo('span', 'banda', 'URUGUAY'), texto);
-      b.querySelector('.banda').setAttribute('aria-hidden', 'true');
+    document.querySelectorAll('.chapa').forEach((b) => {
+      const e = { marca: b.dataset.marca, modelo: b.dataset.modelo, anio: Number(b.dataset.anio), km: Number(b.dataset.km) };
+      if (!porAnio(e.marca, e.modelo)[e.anio]) { b.hidden = true; return; }
       b.addEventListener('click', () => { tocado = true; cargar(e, b); });
-      ej.append(b); chapas.push([e, b]);
+      chapas.push([e, b]);
     });
 
     construirMedidor(); construirDesglose();
