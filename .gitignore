@@ -4,6 +4,9 @@ __pycache__/
 *.pyc
 Proyecto.pdf
 
+# Código del scraper: está en un repositorio privado (tasador-autos-uy-scraper)
+scraper/
+
 # Datos scrapeados: quedan solo en la máquina de quien corre el scraper (ver README)
 data/autos_raw.csv
 data/autos_clean.csv
