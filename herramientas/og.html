@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Plantilla de la imagen para compartir (web/og.jpg, 1200×630). La genera herramientas/generar_imagenes.mjs. -->
+<!-- Plantilla de la imagen para compartir (web/og.jpg, 1200×630). La genera herramientas/generar_imagenes.mjs.
+     Casi solo texto: la pregunta, una línea de contexto y la dirección. El auto, chico, sobre el carril. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -7,35 +8,29 @@
 @font-face { font-family: 'Archivo'; src: url('../web/fuentes/archivo-latin.woff2') format('woff2'); font-weight: 300 900; font-stretch: 62% 125%; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 1200px; height: 630px; overflow: hidden; }
-body { font-family: 'Archivo', sans-serif; color: #15181D; background: radial-gradient(ellipse 55% 65% at 78% 62%, #E9EBEF 0%, rgba(233,235,239,0) 70%), linear-gradient(180deg, #FFFFFF 0%, #F4F5F7 100%); position: relative; font-variant-numeric: tabular-nums; }
-.franja { position: absolute; left: 0; right: 0; top: 0; height: 14px; background: #15181D; }
-.sitio { position: absolute; left: 72px; top: 56px; display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 800; font-stretch: 112%; }
-.sitio span { font-weight: 500; font-stretch: 100%; color: #5B6270; }
-.sitio svg { width: 64px; height: 19px; }
-h1 { position: absolute; left: 72px; top: 116px; width: 900px; font-size: 74px; line-height: .98; font-weight: 800; font-stretch: 125%; letter-spacing: -.028em; }
-.chapa { position: absolute; left: 72px; top: 300px; display: inline-flex; flex-direction: column; border: 4px solid #15181D; border-radius: 10px; overflow: hidden; }
-.chapa .banda { background: #1C3F94; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .34em; padding: 3px 0 3px .34em; text-align: center; }
-.chapa .texto { font-size: 30px; font-weight: 700; font-stretch: 72%; letter-spacing: .05em; padding: 6px 22px 8px; }
-.precio { position: absolute; left: 72px; top: 392px; display: flex; align-items: baseline; gap: 14px; font-weight: 800; font-stretch: 122%; letter-spacing: -.03em; }
-.precio small { font-size: 40px; color: #5B6270; letter-spacing: 0; }
-.precio b { font-size: 104px; line-height: .9; }
-.raya { position: absolute; left: 72px; top: 512px; width: 520px; height: 6px; background: #D52B1E; }
-.auto { position: absolute; right: 44px; top: 250px; width: 460px; }
-.auto img { position: relative; z-index: 1; width: 100%; display: block; }
-.auto::before { content: ""; position: absolute; left: 4%; right: 3%; bottom: -2%; height: 13%; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(21,24,29,.38), rgba(21,24,29,.12) 45%, rgba(21,24,29,0) 72%); filter: blur(2px); }
-.auto::after { content: ""; position: absolute; left: -4%; right: -44px; bottom: -6%; height: 3px; background: repeating-linear-gradient(90deg, rgba(243,179,0,.8) 0 26px, transparent 26px 52px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); }
-.pie { position: absolute; right: 72px; bottom: 54px; width: 430px; font-size: 24px; line-height: 1.3; color: #5B6270; text-align: right; }
-.pie b { color: #15181D; }
+body { font-family: 'Archivo', sans-serif; color: #15181D; position: relative; background: linear-gradient(180deg, #FFFFFF 0%, #F5F6F8 100%); }
+/* Retícula de puntos que se apaga hacia la izquierda: el lado de los datos */
+body::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(#C3C8D0 1.3px, transparent 1.6px); background-size: 26px 26px; background-position: 13px 13px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 75% at 100% 20%, #000 0%, transparent 75%); }
+.marca { position: absolute; left: 80px; top: 66px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 800; font-stretch: 112%; }
+.marca img { width: 66px; }
+.marca span { font-weight: 500; font-stretch: 100%; color: #5B6270; }
+h1 { position: absolute; left: 76px; top: 156px; font-size: 104px; line-height: .95; font-weight: 800; font-stretch: 125%; letter-spacing: -.032em; }
+.raya { position: absolute; left: 80px; top: 378px; width: 168px; height: 7px; background: #D52B1E; }
+.bajada { position: absolute; left: 80px; top: 414px; width: 820px; font-size: 30px; line-height: 1.32; color: #5B6270; }
+.bajada b { color: #15181D; font-weight: 700; }
+.ruta { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; background: #15181D; }
+.ruta::before { content: ''; position: absolute; left: 0; right: 0; top: 35px; height: 4px; background: repeating-linear-gradient(90deg, #F3B300 0 40px, transparent 40px 76px); }
+.dir { position: absolute; left: 54px; top: 0; height: 74px; display: flex; align-items: center; padding: 0 24px 0 26px; background: #15181D; color: #FFFFFF; font-size: 24px; font-weight: 700; letter-spacing: .01em; }
+.auto { position: absolute; right: 96px; bottom: 62px; width: 236px; }
 </style>
 </head>
 <body>
-<div class="franja"></div>
-<div class="sitio"><svg viewBox="40 50 730 216"><path fill="#D52B1E" d="M58 214 L52 178 Q54 152 80 144 L160 128 Q190 122 214 104 L262 76 Q282 64 306 63 L428 62 Q454 63 472 78 L540 122 L690 138 Q728 143 742 162 L752 186 Q756 210 736 214 L664 214 A54 54 0 0 0 556 214 L246 214 A54 54 0 0 0 138 214 Z"/><circle cx="192" cy="214" r="44" fill="#15181D"/><circle cx="610" cy="214" r="44" fill="#15181D"/></svg>Tasador <span>de autos usados en Uruguay</span></div>
+<div class="marca"><img src="../web/auto-200.webp" alt="">Tasador <span>de autos usados en Uruguay</span></div>
 <h1>¿Cuánto se pide<br>por tu auto?</h1>
-<div class="chapa"><span class="banda">URUGUAY</span><span class="texto">ONIX 2019 · 90.000 KM</span></div>
-<div class="precio"><small>USD</small><b>11.461</b></div>
 <div class="raya"></div>
-<div class="auto"><img src="../web/auto-1200.webp" alt=""></div>
-<div class="pie">Modelo entrenado con <b>16.581 avisos</b> de Mercado Libre, octubre de 2026. Error mediano: <b>9,3 %</b>.</div>
+<p class="bajada">Marca, modelo, año y kilómetros: el precio típico de publicación, calculado con <b>16.581 avisos</b> de Mercado Libre.</p>
+<div class="ruta"><span class="dir">tasador-autos-uy.pages.dev</span></div>
+<img class="auto" src="../web/auto-720.webp" alt="">
 </body>
 </html>
