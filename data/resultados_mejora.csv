@@ -1,0 +1,7 @@
+clave,variante,alpha,cv_rmse_log,cv_rmse_sd,cv_error_%_mediano,cv_clasicos_n,cv_clasicos_error_%,cv_clasicos_residuo_mediano,cv_20a30_n,cv_20a30_error_%,cv_20a30_residuo_mediano,cv_nuevos_n,cv_nuevos_error_%,cv_nuevos_residuo_mediano,cv_pickups_recientes_n,cv_pickups_recientes_error_%,cv_pickups_recientes_residuo_mediano,folds_que_mejora,mejora_media,mejora_error_estandar,adoptada,test_rmse_log,test_error_%_mediano,test_clasicos_error_%,test_20a30_error_%,test_nuevos_error_%,test_pickups_recientes_error_%
+A,Modelo del informe,0.31622776601683794,0.2181,0.0085,9.75,146,25.0,0.123,635,17.4,0.028,927,9.9,-0.023,769,8.4,0.014,0.0,0.0,0.0,False,0.2183,9.5,29.8,20.4,10.3,9.1
+B,Antigüedad por tramos,0.31622776601683794,0.2148,0.0088,9.88,146,25.1,-0.011,635,18.5,-0.008,927,9.1,-0.003,769,8.3,-0.005,5.0,0.0033,0.0004,False,,,,,,
+F10,Modelo × cilindrada (≥ 10 avisos),0.31622776601683794,0.2144,0.0094,9.31,146,26.1,0.104,635,18.5,0.019,927,9.1,-0.023,769,7.5,0.006,5.0,0.0036,0.0009,False,,,,,,
+F20,Modelo × cilindrada (≥ 20 avisos),0.31622776601683794,0.215,0.0089,9.46,146,24.9,0.108,635,17.6,0.021,927,9.2,-0.024,769,7.9,0.01,5.0,0.003,0.0006,False,,,,,,
+B+F10,Tramos + modelo × cilindrada (≥ 10),0.31622776601683794,0.2115,0.0097,9.48,146,24.3,-0.018,635,18.6,-0.0,927,8.3,0.001,769,7.4,-0.006,5.0,0.0066,0.0013,True,0.2135,9.27,41.7,19.0,9.1,8.1
+B+F20,Tramos + modelo × cilindrada (≥ 20),0.31622776601683794,0.212,0.0091,9.61,146,24.4,-0.015,635,18.4,-0.002,927,8.6,-0.0,769,7.8,-0.006,5.0,0.0061,0.0009,False,,,,,,

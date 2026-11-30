@@ -1,0 +1,16 @@
+{
+  "variante": "B+F10",
+  "descripcion": "Tramos + modelo × cilindrada (≥ 10)",
+  "modelo": "Ridge",
+  "alpha": 0.31622776601683794,
+  "umbral": 1,
+  "interaccion": true,
+  "umbral_interaccion": 300,
+  "antiguedad_min": 0,
+  "nudos": [
+    2,
+    10,
+    20
+  ],
+  "umbral_motor": 10
+}
