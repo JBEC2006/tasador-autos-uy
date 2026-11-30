@@ -1,0 +1,724 @@
+/* Interfaz del tasador. La fórmula está en tasar.js y el modelo exportado, en modelo.js. */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const M = window.MODELO_TASADOR, T = window.Tasar;
+  if (!M || !T) { $('que-auto').textContent = 'No se pudo cargar el modelo. Recargá la página.'; return; }
+
+  const CERCA = 0.10;        // a menos de ±10 % de la tasación: precio de mercado
+  const TOPE = 0.6;          // escala del velocímetro, en log(aviso / tasación)
+  const KM_MIN = 1000, KM_MAX = 500000, PRECIO_MAX = 2000000;
+  const P05 = M.residuo_p05, P95 = M.residuo_p95;
+  const NIVELES = M.confianza.niveles, REGLAS = M.confianza.reglas;
+  const EJEMPLOS = [
+    { t: 'Onix 2019 · 90.000 km', marca: 'Chevrolet', modelo: 'Onix', anio: 2019, km: 90000 },
+    { t: 'Hilux 2018 · 150.000 km', marca: 'Toyota', modelo: 'Hilux', anio: 2018, km: 150000 },
+    { t: 'Gol 2012 · 120.000 km', marca: 'Volkswagen', modelo: 'Gol', anio: 2012, km: 120000 },
+    { t: 'Swift 2020 · 50.000 km', marca: 'Suzuki', modelo: 'Swift', anio: 2020, km: 50000 }
+  ];
+  // "Eléctrico" se muestra como combustible, pero en los datos casi todos los eléctricos vienen
+  // marcados como cilindrada 0.0 y sin combustible (172 de 176): así lo tasa el modelo.
+  const COMBUSTIBLES = [['sin_dato', 'No dice'], ['nafta', 'Nafta'], ['diesel', 'Diésel'], ['hibrido', 'Híbrido'], ['electrico', 'Eléctrico']];
+  const CAJAS = [['sin_dato', 'No dice'], ['manual', 'Manual'], ['automatica', 'Automática']];
+  const NOMBRE_MARCA = { leapmotor: 'Leapmotor', OMODA: 'Omoda' };
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const miles = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const usd = (v) => 'USD ' + miles(v);
+  const pct = (f, dec) => (f >= 0 ? '+' : '−') + Math.abs(f * 100).toFixed(dec == null ? 1 : dec).replace('.', ',') + ' %';
+  const pctSin = (f, dec) => Math.abs(f * 100).toFixed(dec == null ? 1 : dec).replace('.', ',') + ' %';
+  const numero = (s) => Number(String(s).replace(/\D/g, '').slice(0, 9)) || 0;
+  const plural = (n, uno, varios) => miles(n) + ' ' + (n === 1 ? uno : varios);
+  const nombreMarca = (m) => NOMBRE_MARCA[m] || m;
+  const nombreModelo = (m) => (m === 'sin_modelo' ? 'Sin modelo especificado' : m);
+  const nombreAuto = (a) => nombreMarca(a.marca) + (a.modelo === 'sin_modelo' ? ' sin modelo' : ' ' + a.modelo);
+  const mayuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const mqReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducido = mqReducido.matches;
+  if (mqReducido.addEventListener) mqReducido.addEventListener('change', (e) => { reducido = e.matches; });
+  const tactil = () => window.matchMedia('(pointer: coarse)').matches;
+  const el = (tag, at, padre) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in at) e.setAttribute(k, at[k]);
+    if (padre) padre.appendChild(e);
+    return e;
+  };
+  const nodo = (tag, clase, texto) => {
+    const e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  };
+
+  // ---------- Catálogo ----------
+  const porAnio = (ma, mo) => (M.catalogo[ma] || {})[mo] || {};
+  const atipicosDe = (ma, mo, an) => (((M.atipicos[ma] || {})[mo] || {})[an]) || [];
+  const modelosDe = (ma) => Array.from(new Set(Object.keys(M.catalogo[ma] || {}).concat(Object.keys(M.atipicos[ma] || {}))));
+  const totalMarca = (ma) => modelosDe(ma).reduce((s, mo) => s + T.avisos(M, ma, mo), 0);
+  // Todos los años entre el primero y el último con avisos de ese modelo: el modelo puede tasar un año
+  // sin avisos (con confianza más baja), y así no desaparece un año que solo tiene avisos atípicos.
+  function aniosDe(ma, mo) {
+    const ys = Object.keys(porAnio(ma, mo)).concat(Object.keys((M.atipicos[ma] || {})[mo] || {})).map(Number);
+    if (!ys.length) return [];
+    const r = [];
+    for (let y = Math.max(...ys); y >= Math.min(...ys); y--) r.push(y);
+    return r;
+  }
+
+  // ---------- Desplegables propios ----------
+  // El <select> sigue siendo la fuente de verdad (valor y opciones); esto solo lo dibuja y lo maneja.
+  const desplegables = [];
+  const normal = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function opciones(sel, valores, etiqueta) {
+    sel.replaceChildren();
+    for (const v of valores) {
+      const r = etiqueta(v), o = document.createElement('option');
+      o.value = v; o.textContent = Array.isArray(r) ? r[0] : r;
+      if (Array.isArray(r) && r[1]) o.dataset.extra = r[1];
+      sel.appendChild(o);
+    }
+  }
+  function crearDesplegable(sel, buscar) {
+    sel.classList.add('nativo'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    const caja = nodo('div', 'desplegable');
+    sel.after(caja);
+    const boton = nodo('button', 'disparador');
+    boton.type = 'button'; boton.id = sel.id + '-btn';
+    boton.setAttribute('aria-haspopup', 'listbox'); boton.setAttribute('aria-expanded', 'false');
+    const valor = nodo('span', 'valor');
+    boton.append(valor);
+    boton.insertAdjacentHTML('beforeend', '<svg class="flecha-d" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg>');
+    const panel = nodo('div', 'panel');
+    let entrada = null;
+    if (buscar) {
+      const b = nodo('div', 'buscador');
+      b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>';
+      entrada = document.createElement('input');
+      entrada.type = 'text'; entrada.autocomplete = 'off'; entrada.spellcheck = false; entrada.enterKeyHint = 'done';
+      b.append(entrada); panel.append(b);
+    }
+    const lista = nodo('ul');
+    lista.setAttribute('role', 'listbox'); lista.tabIndex = -1; lista.id = sel.id + '-lista';
+    panel.append(lista);
+    caja.append(sel, boton, panel);
+    boton.setAttribute('aria-controls', lista.id);
+    const rotulo = document.querySelector('label[for="' + sel.id + '"]');
+    if (rotulo) {
+      rotulo.htmlFor = boton.id; rotulo.id = sel.id + '-rotulo';
+      boton.setAttribute('aria-labelledby', rotulo.id + ' ' + boton.id);
+      lista.setAttribute('aria-labelledby', rotulo.id);
+      if (entrada) {
+        entrada.placeholder = 'Buscar ' + rotulo.textContent.toLowerCase();
+        entrada.setAttribute('aria-label', entrada.placeholder);
+      }
+    }
+    if (entrada) {
+      entrada.setAttribute('role', 'combobox'); entrada.setAttribute('aria-controls', lista.id);
+      entrada.setAttribute('aria-expanded', 'true'); entrada.setAttribute('aria-autocomplete', 'list');
+    }
+    let items = [], activo = -1, tecleo = '', relojTecleo = null;
+    const foco = () => (document.activeElement === entrada ? entrada : lista);
+
+    function construir(filtro) {
+      const f = normal((filtro || '').trim());
+      lista.replaceChildren(); items = [];
+      for (const o of sel.options) {
+        if (f && !normal(o.textContent).includes(f)) continue;
+        const li = nodo('li');
+        li.setAttribute('role', 'option'); li.id = sel.id + '-op-' + items.length; li.dataset.valor = o.value;
+        li.setAttribute('aria-selected', String(o.value === sel.value));
+        li.append(nodo('span', null, o.textContent));
+        if (o.dataset.extra) li.append(nodo('span', 'extra', o.dataset.extra));
+        lista.appendChild(li); items.push(li);
+      }
+      if (!items.length) lista.append(nodo('li', 'vacio', 'No hay coincidencias'));
+      const i = items.findIndex((li) => li.dataset.valor === sel.value);
+      marcar(f ? 0 : Math.max(0, i), true);
+    }
+    function marcar(i, desplazar) {
+      items.forEach((li, k) => li.classList.toggle('activo', k === i));
+      activo = items.length ? i : -1;
+      const id = items[activo] ? items[activo].id : '';
+      lista.setAttribute('aria-activedescendant', id);
+      if (entrada) entrada.setAttribute('aria-activedescendant', id);
+      if (desplazar && items[activo]) items[activo].scrollIntoView({ block: 'nearest' });
+    }
+    function posicionar() {
+      panel.classList.remove('arriba', 'derecha');
+      const r = caja.getBoundingClientRect();
+      const alto = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const cabecera = 64, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const abajo = alto - r.bottom - 16, arribaEsp = r.top - cabecera - 16;
+      const extra = entrada ? 56 : 12;
+      const arriba = abajo < 240 && arribaEsp > abajo;
+      const disponible = (arriba ? arribaEsp : abajo) - extra;
+      lista.style.setProperty('--alto-lista', Math.max(150, Math.min(18.5 * rem, disponible)) + 'px');
+      panel.classList.toggle('arriba', arriba);
+      if (panel.getBoundingClientRect().right > document.documentElement.clientWidth - 8) panel.classList.add('derecha');
+    }
+    function abrir() {
+      if (boton.disabled || caja.classList.contains('abierto')) return;
+      desplegables.forEach((d) => d.cerrar(false));
+      if (entrada) entrada.value = '';
+      construir('');
+      posicionar();
+      caja.classList.add('abierto'); boton.setAttribute('aria-expanded', 'true');
+      const li = items[activo];
+      if (li) lista.scrollTop = li.offsetTop - lista.clientHeight / 2 + li.offsetHeight / 2;
+      // En pantallas táctiles no se abre el teclado hasta que se toca el buscador.
+      (entrada && !tactil() ? entrada : lista).focus({ preventScroll: true });
+    }
+    function cerrar(devolverFoco) {
+      if (!caja.classList.contains('abierto')) return;
+      caja.classList.remove('abierto'); boton.setAttribute('aria-expanded', 'false');
+      if (devolverFoco) boton.focus({ preventScroll: true });
+    }
+    function elegir(v) {
+      const cambia = v !== sel.value;
+      sel.value = v; pintar(); cerrar(true);
+      if (cambia) sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function pintar() {
+      const o = sel.options[sel.selectedIndex];
+      valor.textContent = boton.disabled && boton.dataset.textoDeshabilitado ? boton.dataset.textoDeshabilitado : (o ? o.textContent : '—');
+      boton.classList.toggle('sin-dato', !!o && o.value === 'sin_dato');
+    }
+    function teclas(e) {
+      const enLista = e.currentTarget === lista;
+      const ir = (i) => { e.preventDefault(); marcar(Math.max(0, Math.min(items.length - 1, i)), true); };
+      if (e.key === 'ArrowDown') ir(activo + 1);
+      else if (e.key === 'ArrowUp') ir(activo - 1);
+      else if (e.key === 'PageDown') ir(activo + 8);
+      else if (e.key === 'PageUp') ir(activo - 8);
+      else if (enLista && e.key === 'Home') ir(0);
+      else if (enLista && e.key === 'End') ir(items.length - 1);
+      else if (e.key === 'Enter' || (enLista && e.key === ' ' && !tecleo)) { e.preventDefault(); if (items[activo]) elegir(items[activo].dataset.valor); }
+      else if (e.key === 'Escape') { e.preventDefault(); cerrar(true); }
+      else if (e.key === 'Tab') cerrar(false);
+      else if (enLista && entrada && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        entrada.focus(); // escribir con la lista enfocada pasa al buscador
+      } else if (enLista && !entrada && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Sin buscador: escribir salta a la primera opción que empieza así (por ejemplo, "20" en el año).
+        tecleo += normal(e.key); clearTimeout(relojTecleo); relojTecleo = setTimeout(() => { tecleo = ''; }, 700);
+        const i = items.findIndex((li) => normal(li.textContent).startsWith(tecleo));
+        if (i >= 0) ir(i);
+      }
+    }
+    lista.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') e.preventDefault(); });
+    lista.addEventListener('click', (e) => {
+      const li = e.target.closest('li[role="option"]');
+      if (li) elegir(li.dataset.valor);
+    });
+    lista.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const li = e.target.closest('li[role="option"]');
+      if (li && items.indexOf(li) !== activo) marcar(items.indexOf(li), false);
+    });
+    boton.addEventListener('click', () => (caja.classList.contains('abierto') ? cerrar(true) : abrir()));
+    boton.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); abrir(); } });
+    lista.addEventListener('keydown', teclas);
+    if (entrada) { entrada.addEventListener('keydown', teclas); entrada.addEventListener('input', () => construir(entrada.value)); }
+    caja.addEventListener('focusout', (e) => { if (e.relatedTarget && !caja.contains(e.relatedTarget)) cerrar(false); });
+    const d = {
+      caja, pintar, cerrar,
+      deshabilitar(si, texto) { boton.disabled = si; if (si) boton.dataset.textoDeshabilitado = texto; else delete boton.dataset.textoDeshabilitado; pintar(); }
+    };
+    desplegables.push(d); pintar();
+    return d;
+  }
+  document.addEventListener('pointerdown', (e) => desplegables.forEach((d) => { if (!d.caja.contains(e.target)) d.cerrar(false); }));
+  window.addEventListener('resize', () => desplegables.forEach((d) => d.cerrar(false)));
+  const pintarDesplegables = () => desplegables.forEach((d) => d.pintar());
+
+  // ---------- Formulario ----------
+  function llenarModelos(marca, elegido) {
+    const mods = modelosDe(marca).sort((a, b) => (a === 'sin_modelo') - (b === 'sin_modelo') || T.avisos(M, marca, b) - T.avisos(M, marca, a) || a.localeCompare(b, 'es'));
+    opciones($('modelo'), mods, (m) => [nombreModelo(m), plural(T.avisos(M, marca, m), 'aviso', 'avisos')]);
+    $('modelo').value = mods.includes(elegido) ? elegido : mods[0];
+  }
+  function llenarAnios(elegido) {
+    const ma = $('marca').value, mo = $('modelo').value, anios = aniosDe(ma, mo);
+    const pa = porAnio(ma, mo);
+    opciones($('anio'), anios, (y) => [String(y), pa[y] ? plural(pa[y].length, 'aviso', 'avisos') : 'sin avisos']);
+    if (anios.includes(elegido)) $('anio').value = elegido;
+    else {
+      // El año con más avisos: un punto de partida que el modelo conoce bien.
+      const mejor = anios.reduce((b, y) => ((pa[y] || []).length > (pa[b] || []).length ? y : b), anios[0]);
+      $('anio').value = mejor;
+    }
+  }
+
+  function leer() {
+    const kmBruto = numero($('km').value);
+    const comb = $('combustible').value, electrico = comb === 'electrico';
+    return {
+      marca: $('marca').value, modelo: $('modelo').value, anio: Number($('anio').value),
+      kmBruto, km: Math.min(KM_MAX, Math.max(KM_MIN, kmBruto)),
+      vendedor: $('v-conc').checked ? 'concesionaria' : 'particular',
+      comb, electrico,
+      combustible_titulo: electrico ? 'sin_dato' : comb,
+      motor_titulo: electrico ? '0.0' : $('motor').value,
+      transmision_titulo: $('transmision').value,
+      publicado: Math.min(PRECIO_MAX, numero($('publicado').value)) || null
+    };
+  }
+  const sinTitulo = (a) => a.comb === 'sin_dato' && a.motor_titulo === 'sin_dato' && a.transmision_titulo === 'sin_dato';
+
+  // ---------- Precio ----------
+  let anterior = null, autoAnterior = null, animacion = null;
+  function contar(destino) {
+    const e = $('monto');
+    if (animacion) cancelAnimationFrame(animacion);
+    if (reducido) { e.textContent = miles(destino); return; }
+    const desde = anterior || destino * 0.6, t0 = performance.now(), dur = anterior ? 600 : 1200;
+    const paso = (t) => {
+      const k = Math.min(1, (t - t0) / dur), f = 1 - Math.pow(1 - k, 4);
+      e.textContent = miles(desde + (destino - desde) * f);
+      if (k < 1) animacion = requestAnimationFrame(paso);
+    };
+    animacion = requestAnimationFrame(paso);
+    const b = $('barrido'); b.classList.remove('anda'); void b.offsetWidth; b.classList.add('anda');
+  }
+
+  function textoConfianza(a, c) {
+    const auto = nombreAuto(a);
+    const frases = {
+      sin_coef: 'no hay avisos de este modelo para entrenar, así que se tasa con el promedio de la marca',
+      sin_modelo: 'son avisos que no dicen el modelo y mezclan autos muy distintos',
+      modelo_pocos: 'hay solo ' + plural(c.nModelo, 'aviso', 'avisos') + ' de ' + auto,
+      modelo_algunos: 'hay ' + plural(c.nModelo, 'aviso', 'avisos') + ' de ' + auto,
+      clasico: 'tiene más de ' + REGLAS.antiguedad_baja + ' años, y los clásicos se publican a precios muy dispares',
+      viejo: 'tiene más de ' + REGLAS.antiguedad_media + ' años',
+      anio_pocos: c.nAnio ? 'hay solo ' + plural(c.nAnio, 'aviso', 'avisos') + ' de ese año' : 'no hay avisos de ese año',
+      km_alto: 'tiene más de ' + miles(REGLAS.km_alto) + ' km y casi no hay avisos así'
+    };
+    const error = 'En casos así, la mitad de las tasaciones se equivoca menos de ' + pctSin(NIVELES[c.nivel].error_mediano_pct / 100) + '.';
+    if (c.nivel === 'alta') {
+      return ['Confianza alta.', ' Hay ' + plural(c.nModelo, 'aviso', 'avisos') + ' de ' + auto + ', ' + miles(c.nAnio) + ' de ese año. ' + error];
+    }
+    const nombre = c.nivel === 'media' ? 'Confianza media' : 'Confianza baja';
+    return [nombre + ':', ' ' + c.motivos.map((m) => frases[m]).join('; ') + '. ' + error];
+  }
+
+  function mostrarSesgo(a) {
+    const p = $('sesgo');
+    const s = M.sesgo[a.marca + '|' + a.modelo + '|' + a.anio];
+    if (s == null || !sinTitulo(a)) { p.hidden = true; return; }
+    const n = (porAnio(a.marca, a.modelo)[a.anio] || []).length;
+    const dif = Math.exp(s) - 1;
+    p.replaceChildren(
+      'Los ' + miles(n) + ' avisos de ' + nombreAuto(a) + ' ' + a.anio + ' piden en general un ' + pctSin(dif, 0) +
+      (dif > 0 ? ' más' : ' menos') + ' que esta tasación: suele pasar cuando conviven versiones distintas. Si el aviso dice la cilindrada o el combustible, '
+    );
+    const b = nodo('button', null, 'cargalos');
+    b.type = 'button';
+    b.addEventListener('click', () => { $('mas-datos').open = true; $('combustible-btn').focus(); });
+    p.append(b, '.');
+    p.hidden = false;
+  }
+
+  // ---------- Velocímetro ----------
+  const CX = 216, CY = 196, R = 150;
+  const recortar = (r) => Math.max(-TOPE, Math.min(TOPE, r));
+  const angulo = (r) => Math.PI * (1 - (recortar(r) + TOPE) / (2 * TOPE));
+  const punto = (r, rad) => [CX + rad * Math.cos(angulo(r)), CY - rad * Math.sin(angulo(r))];
+  function arco(r1, r2, rad) {
+    const [x1, y1] = punto(r1, rad), [x2, y2] = punto(r2, rad);
+    return 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A' + rad + ' ' + rad + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+  }
+  function construirMedidor() {
+    const s = $('medidor');
+    s.replaceChildren();
+    const hueco = 0.012;
+    const zonas = [[-TOPE, P05, 'var(--rojo)'], [P05, -CERCA, 'var(--gris-claro)'], [-CERCA, CERCA, 'var(--asfalto)'],
+      [CERCA, P95, 'var(--gris-claro)'], [P95, TOPE, 'var(--rojo)']];
+    zonas.forEach(([a, b, color], i) => el('path', { d: arco(a + (i ? hueco : 0), b - (i < zonas.length - 1 ? hueco : 0), R), class: 'zona', stroke: color }, s));
+    for (let v = -0.6; v <= 0.6001; v += 0.1) {
+      const [x1, y1] = punto(v, R - 22), [x2, y2] = punto(v, R - 32);
+      el('line', { x1, y1, x2, y2, class: 'marca-fina' }, s);
+    }
+    for (const [v, ancla] of [[P05, 'end'], [P95, 'start']]) {
+      const [x, y] = punto(v, R + 18);
+      el('text', { x, y: y + 4, 'text-anchor': ancla, class: 'lim' }, s).textContent = pct(Math.exp(v) - 1, 0);
+    }
+    el('text', { x: CX, y: CY - R - 18, 'text-anchor': 'middle' }, s).textContent = 'tasación';
+    el('text', { x: CX - R, y: CY + 26, 'text-anchor': 'middle' }, s).textContent = 'barato';
+    el('text', { x: CX + R, y: CY + 26, 'text-anchor': 'middle' }, s).textContent = 'caro';
+    const g = el('g', { id: 'aguja', class: 'quieta' }, s);
+    el('path', { d: 'M' + (CX - 6) + ' ' + CY + ' L' + CX + ' ' + (CY - R + 26) + ' L' + (CX + 6) + ' ' + CY + ' Z', fill: 'var(--asfalto)' }, g);
+    el('circle', { cx: CX, cy: CY, r: 14, fill: 'var(--asfalto)' }, s);
+    el('circle', { cx: CX, cy: CY, r: 5, fill: 'var(--blanco)' }, s);
+    g.style.transform = 'rotate(-90deg)';
+  }
+  let veredictoTexto = '';
+  function medidor(a, pred) {
+    const v = $('veredicto');
+    let grados = -90, quieta = true, sello, clase, texto;
+    if (!a.publicado) {
+      clase = 'espera'; sello = 'Sin precio';
+      texto = 'Escribí el precio de un aviso y te decimos si está en precio, barato o caro.';
+    } else {
+      const r = Math.log(a.publicado / pred), dif = a.publicado / pred - 1;
+      grados = recortar(r) / TOPE * 90; quieta = false;
+      if (r < P05) { clase = 'fuera'; sello = 'Muy por debajo'; texto = 'Está entre el 5 % más barato. Puede ser una oportunidad, pero lo más común es un error de carga o algo que el aviso no dice.'; }
+      else if (r > P95) { clase = 'fuera'; sello = 'Muy por encima'; texto = 'Está entre el 5 % más caro: una versión especial o un aviso caro.'; }
+      else if (Math.abs(r) <= CERCA) { clase = 'mercado'; sello = 'Precio de mercado'; texto = 'Dentro de lo esperable para este auto.'; }
+      else { clase = 'cerca'; sello = dif < 0 ? 'Algo barato' : 'Algo caro'; texto = 'Se aleja de la tasación, pero dentro de lo que se ve en el mercado.'; }
+    }
+    const previo = v.dataset.sello;
+    const s = nodo('span', 'sello ' + clase + (previo && previo !== sello && !reducido ? ' pop' : ''), sello);
+    const p = nodo('p');
+    if (a.publicado) {
+      const dif = pct(a.publicado / pred - 1);
+      p.append(nodo('b', null, dif), ' respecto de la tasación. ' + texto);
+      veredictoTexto = 'Tu aviso: ' + sello + ', ' + dif + ' respecto de la tasación.';
+    } else { p.textContent = texto; veredictoTexto = ''; }
+    v.replaceChildren(s, p);
+    v.dataset.sello = sello;
+    const g = $('aguja');
+    g.style.transform = 'rotate(' + grados + 'deg)';
+    g.classList.toggle('quieta', quieta);
+  }
+
+  // ---------- Avisos reales del mismo modelo y año ----------
+  let franjaClave = null, franjaEscala = null, franjaAncho = 0, ultimo = null;
+  function pasoRedondo(rango, max) {
+    for (const p of [250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000]) if (rango / p <= max) return p;
+    return 200000;
+  }
+  function dibujarFranja(reales, animar) {
+    const W = Math.max(260, Math.round($('franja').clientWidth)), H = 150, EJE = 112, X0 = 10, X1 = W - 10;
+    franjaAncho = W;
+    const { lo, hi } = franjaEscala;
+    const xs = (v) => X0 + (v - lo) / (hi - lo) * (X1 - X0);
+    const s = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'aria-hidden': 'true', focusable: 'false' });
+    el('line', { x1: X0, y1: EJE + 9, x2: X1, y2: EJE + 9, stroke: 'var(--gris-claro)', 'stroke-width': 2 }, s);
+    const p = pasoRedondo(hi - lo, W < 480 ? 4 : 6);
+    for (let v = Math.ceil(lo / p) * p; v <= hi; v += p) {
+      el('line', { x1: xs(v), y1: EJE + 9, x2: xs(v), y2: EJE + 15, stroke: 'var(--gris-medio)', 'stroke-width': 2 }, s);
+      el('text', { x: xs(v), y: EJE + 32, 'text-anchor': 'middle' }, s).textContent = miles(v);
+    }
+    // Cada aviso es un punto; los que caen en la misma columna se apilan. Si una pila no entra,
+    // los puntos se achican en vez de desaparecer.
+    const ancho = 13, pilas = {};
+    for (const v of reales) { const b = Math.round(xs(v) / ancho); pilas[b] = (pilas[b] || 0) + 1; }
+    const maxPila = Math.max(1, ...Object.values(pilas));
+    const paso = Math.min(ancho, (EJE - 44) / Math.max(1, maxPila - 1));
+    const r = Math.max(1.8, Math.min(5.6, paso / 2 - 0.4));
+    const altura = {};
+    reales.forEach((v, i) => {
+      const b = Math.round(xs(v) / ancho), k = altura[b] = (altura[b] || 0) + 1;
+      const c = el('circle', { cx: Math.max(X0, Math.min(X1, b * ancho)).toFixed(1), cy: (EJE - (k - 1) * paso).toFixed(1), r: r.toFixed(1), class: 'punto' + (animar && !reducido ? ' cae' : '') }, s);
+      if (animar && !reducido) c.style.animationDelay = Math.min(i * 0.012, 0.6) + 's';
+    });
+    for (const [id, color, y1] of [['m-tas', 'var(--rojo)', 8], ['m-pub', 'var(--azul)', 30]]) {
+      const g = el('g', { id, class: 'marcador' }, s);
+      el('line', { x1: 0, y1: y1 + 6, x2: 0, y2: EJE + 9, stroke: color, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g);
+      el('circle', { cx: 0, cy: y1 + 6, r: 5, fill: color }, g);
+      el('text', { x: 8, y: y1 + 10, fill: color }, g);
+    }
+    $('franja').replaceChildren(s);
+  }
+  function franja(a, pred) {
+    const reales = porAnio(a.marca, a.modelo)[a.anio] || [], at = atipicosDe(a.marca, a.modelo, a.anio);
+    const auto = nombreAuto(a) + ' ' + a.anio;
+    $('franja-titulo').textContent = reales.length ? plural(reales.length, 'aviso real', 'avisos reales') + ' de ' + auto : 'No hay avisos de ' + auto + ' en los datos';
+    $('franja-nota').textContent = at.length
+      ? 'No se muestran ' + plural(at.length, 'aviso atípico', 'avisos atípicos') + ' (' + at.map(usd).join(', ') + '): ' +
+        (at.length === 1 ? 'pide' : 'piden') + ' más del doble o menos de la mitad de lo esperable, a menudo por un año o un precio mal cargado.'
+      : '';
+    const clave = a.marca + '|' + a.modelo + '|' + a.anio;
+    const nueva = clave !== franjaClave;
+    if (nueva || pred < franjaEscala.lo || pred > franjaEscala.hi) {
+      const todos = reales.concat([pred]);
+      let lo = Math.min(...todos) * 0.86, hi = Math.max(...todos) * 1.14;
+      if (hi - lo < 2000) { lo -= 1000; hi += 1000; }
+      franjaEscala = { lo: Math.max(0, lo), hi, reales };
+      franjaClave = clave;
+      dibujarFranja(reales, nueva);
+    }
+    ubicarMarcadores(a, pred);
+  }
+  function ubicarMarcadores(a, pred) {
+    const W = franjaAncho, X0 = 10, X1 = W - 10, { lo, hi } = franjaEscala;
+    const xs = (v) => X0 + (v - lo) / (hi - lo) * (X1 - X0);
+    const ubicar = (id, v, etiqueta, derecha) => {
+      const g = $(id), x = Math.max(X0, Math.min(X1, xs(v))), t = g.querySelector('text');
+      const haciaDerecha = derecha ? x < W - 150 : x < 150;
+      t.textContent = etiqueta; t.setAttribute('x', haciaDerecha ? 9 : -9); t.setAttribute('text-anchor', haciaDerecha ? 'start' : 'end');
+      g.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
+    };
+    const pubDerecha = a.publicado ? a.publicado >= pred : true;
+    ubicar('m-tas', pred, 'tasación ' + usd(pred), !pubDerecha);
+    const gp = $('m-pub');
+    if (a.publicado) {
+      const fuera = a.publicado < lo || a.publicado > hi;
+      ubicar('m-pub', a.publicado, fuera ? 'tu aviso, ' + usd(a.publicado) : 'tu aviso', pubDerecha);
+      gp.style.opacity = 1;
+    } else gp.style.opacity = 0;
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const w = Math.round($('franja').clientWidth);
+      if (ultimo && franjaEscala && Math.abs(w - franjaAncho) > 2) { dibujarFranja(franjaEscala.reales, false); ubicarMarcadores(ultimo.a, ultimo.pred); }
+    }).observe($('franja'));
+  }
+
+  // ---------- Desglose ----------
+  const FILAS = ['base', 'ant', 'km', 'vend', 'tit', 'total'];
+  function construirDesglose() {
+    $('desglose').replaceChildren(...FILAS.map((k) => {
+      const f = nodo('div', 'fila' + (k === 'base' || k === 'total' ? ' ' + k : ''));
+      f.id = 'd-' + k;
+      f.append(nodo('span', 'et'));
+      if (k === 'base' || k === 'total') f.append(nodo('span', 'hueco'));
+      else { const z = nodo('span', 'eje-z'); z.setAttribute('aria-hidden', 'true'); z.append(nodo('i')); f.append(z); }
+      f.append(nodo('span', 'v'));
+      return f;
+    }));
+  }
+  function desglose(a, t, pred) {
+    const fila = (k, etiqueta, valor, z) => {
+      const f = $('d-' + k), v = f.querySelector('.v');
+      f.querySelector('.et').replaceChildren(...[].concat(etiqueta));
+      if (z === undefined) { v.textContent = valor; return; }
+      const d = Math.exp(z) - 1, baja = d < -1e-9;
+      v.textContent = Math.abs(d) < 5e-4 ? '0,0 %' : pct(d); v.classList.toggle('baja', baja);
+      const i = f.querySelector('i'), w = Math.min(50, Math.abs(d) / 0.4 * 50);   // la mitad de la barra = ±40 %
+      i.style.width = w + '%'; i.style.left = (baja ? 50 - w : 50) + '%'; i.classList.toggle('baja', baja);
+    };
+    const antMedia = Math.round(M.num.antiguedad.media), kmMedio = Math.round(Math.exp(M.num.log_km.media) / 1000) * 1000;
+    fila('base', [nodo('b', null, nombreAuto(a)), ' típico: ' + antMedia + ' años, ' + miles(kmMedio) + ' km'], usd(Math.exp(t.base)));
+    const x = M.anio_ref - a.anio;
+    fila('ant', x < 0 ? 'Modelo ' + a.anio + ': cuenta como 0 km de antigüedad' : 'Antigüedad: ' + plural(x, 'año', 'años'), null, t.ant);
+    fila('km', 'Kilómetros: ' + miles(a.km), null, t.km);
+    fila('vend', a.vendedor === 'particular' ? 'Lo vende un particular' : 'Lo vende una concesionaria', null, t.vend);
+    fila('tit', sinTitulo(a) ? 'Sin datos del título' : 'Datos del título', null, t.tit);
+    fila('total', 'Tasación', usd(pred));
+  }
+
+  // ---------- Estado en la URL ----------
+  let tocado = false, relojUrl = null, relojResumen = null;
+  function consulta(a) {
+    const p = new URLSearchParams();
+    p.set('marca', a.marca); p.set('modelo', a.modelo); p.set('anio', a.anio); p.set('km', a.kmBruto);
+    if (a.vendedor === 'concesionaria') p.set('vende', 'concesionaria');
+    if (a.comb !== 'sin_dato') p.set('combustible', a.comb);
+    if (!a.electrico && a.motor_titulo !== 'sin_dato') p.set('cilindrada', a.motor_titulo);
+    if (a.transmision_titulo !== 'sin_dato') p.set('caja', a.transmision_titulo);
+    if (a.publicado) p.set('precio', a.publicado);
+    return '?' + p.toString();
+  }
+  function guardarUrl(a) {
+    if (!tocado) return;
+    clearTimeout(relojUrl);
+    relojUrl = setTimeout(() => { try { history.replaceState(null, '', consulta(a)); } catch (e) { /* file:// en algunos navegadores */ } }, 350);
+  }
+  function desdeUrl() {
+    const p = new URLSearchParams(location.search), marca = p.get('marca');
+    if (!marca || !modelosDe(marca).length) return null;
+    const modelo = p.get('modelo');
+    if (!modelosDe(marca).includes(modelo)) return { marca };
+    const anio = Number(p.get('anio'));
+    const valido = (v, lista) => (lista.some((o) => o[0] === v) ? v : 'sin_dato');
+    return {
+      marca, modelo, anio: aniosDe(marca, modelo).includes(anio) ? anio : null,
+      km: p.has('km') ? Math.min(KM_MAX, numero(p.get('km'))) : null,
+      vendedor: p.get('vende') === 'concesionaria' ? 'concesionaria' : 'particular',
+      comb: valido(p.get('combustible'), COMBUSTIBLES),
+      motor: M.opciones.motor_titulo.includes(p.get('cilindrada')) && p.get('cilindrada') !== '0.0' ? p.get('cilindrada') : 'sin_dato',
+      caja: valido(p.get('caja'), CAJAS),
+      precio: Math.min(PRECIO_MAX, numero(p.get('precio') || '')) || null
+    };
+  }
+
+  // ---------- Tasar ----------
+  function tasar(mostrarDelta) {
+    const a = leer();
+    const t = T.terminos(M, a);
+    const pred = Math.exp(t.base + t.ant + t.km + t.vend + t.tit);
+    const c = T.confianza(M, a), nivel = NIVELES[c.nivel];
+    contar(pred);
+    const auto = nombreAuto(a) + ' ' + a.anio;
+    $('que-auto').textContent = auto + ', ' + miles(a.km) + ' km, ' + (a.vendedor === 'particular' ? 'particular' : 'concesionaria');
+    const rango = $('rango');
+    rango.replaceChildren('La mitad de los autos así se publica entre ', nodo('b', null, usd(pred * Math.exp(nivel.p25))), ' y ', nodo('b', null, usd(pred * Math.exp(nivel.p75))), '.');
+    if (mostrarDelta && anterior && autoAnterior === a.marca + '|' + a.modelo && Math.abs(pred / anterior - 1) > 1e-6) {
+      rango.append(' ', nodo('span', 'delta', 'Antes: ' + usd(anterior) + ' (' + pct(pred / anterior - 1) + ').'));
+    }
+    const [fuerte, resto] = textoConfianza(a, c);
+    $('confianza-texto').replaceChildren(nodo('b', null, fuerte), resto);
+    $('senal').dataset.nivel = c.nivel;
+    $('confianza').hidden = false;
+    mostrarSesgo(a);
+    const pa = porAnio(a.marca, a.modelo)[a.anio] || [];
+    $('pista-anio').textContent = a.anio > M.anio_ref ? 'Modelo ' + a.anio + ': se tasa como un auto del año.'
+      : pa.length ? plural(pa.length, 'aviso', 'avisos') + ' de este año en los datos' : 'No hay avisos de este año: la tasación sale de los años vecinos.';
+    const nota = $('km-nota');
+    nota.classList.toggle('aviso', a.kmBruto > KM_MAX || a.kmBruto > REGLAS.km_alto);
+    nota.textContent = a.kmBruto < KM_MIN ? 'Con menos de 1.000 km se tasa como 1.000 km: casi no hay avisos de autos usados con tan pocos.'
+      : a.kmBruto > KM_MAX ? 'El tasador llega hasta ' + miles(KM_MAX) + ' km: se tasa con ese valor.'
+        : a.kmBruto > REGLAS.km_alto ? 'Más de ' + miles(REGLAS.km_alto) + ' km: casi no hay avisos así.' : '';
+    medidor(a, pred); franja(a, pred); desglose(a, t, pred);
+    pintarDesplegables();
+    $('bp-auto').textContent = auto + ', ' + miles(a.km) + ' km';
+    $('bp-monto').textContent = usd(pred);
+    ultimo = { a, pred };
+    anterior = pred; autoAnterior = a.marca + '|' + a.modelo;
+    guardarUrl(a);
+    clearTimeout(relojResumen);
+    relojResumen = setTimeout(() => {
+      $('resumen').textContent = 'Tasación de ' + auto + ': ' + usd(pred) + '. ' + fuerte.replace(':', '.') + ' ' + veredictoTexto;
+    }, 900);
+  }
+
+  // ---------- Kilómetros y precio ----------
+  function ponerKm(v, origen) {
+    const km = Math.max(0, v);
+    const barra = Math.min(km, 300000);
+    if (origen !== 'barra') $('km-rango').value = barra;
+    $('km-rango').setAttribute('aria-valuetext', miles(barra) + ' km');
+    $('ruta-km').style.setProperty('--f', barra / 300000);
+    if (origen !== 'texto') $('km').value = km ? miles(km) : '';
+  }
+  // Formatea con puntos mientras se escribe sin mover el cursor de lugar.
+  function formatearAlEscribir(input) {
+    const pos = input.selectionStart == null ? input.value.length : input.selectionStart;
+    const digitosAntes = input.value.slice(0, pos).replace(/\D/g, '').length;
+    const n = numero(input.value);
+    input.value = n ? miles(n) : '';
+    let i = 0, vistos = 0;
+    while (i < input.value.length && vistos < digitosAntes) { if (/\d/.test(input.value[i])) vistos++; i++; }
+    if (document.activeElement === input) input.setSelectionRange(i, i);
+  }
+
+  function marcarChapa(boton) {
+    document.querySelectorAll('.chapa').forEach((c) => c.setAttribute('aria-pressed', String(c === boton)));
+  }
+  function cargar(e, boton) {
+    $('marca').value = e.marca; llenarModelos(e.marca, e.modelo); llenarAnios(e.anio);
+    ponerKm(e.km, 'codigo');
+    if (e.vendedor) { $('v-conc').checked = e.vendedor === 'concesionaria'; $('v-part').checked = !$('v-conc').checked; }
+    $('combustible').value = e.comb || 'sin_dato';
+    $('motor').value = e.motor || 'sin_dato';
+    $('transmision').value = e.caja || 'sin_dato';
+    $('publicado').value = e.precio ? miles(e.precio) : '';
+    if ((e.comb || 'sin_dato') !== 'sin_dato' || (e.motor || 'sin_dato') !== 'sin_dato' || (e.caja || 'sin_dato') !== 'sin_dato') $('mas-datos').open = true;
+    actualizarElectrico(); actualizarSegmento();
+    marcarChapa(boton);
+    anterior = null; tasar(false);
+  }
+  function actualizarElectrico() {
+    const electrico = $('combustible').value === 'electrico';
+    if (electrico) $('motor').value = 'sin_dato';
+    motorDesplegable.deshabilitar(electrico, 'No aplica');
+  }
+  function actualizarSegmento() { document.querySelector('.segmento').classList.toggle('derecha', $('v-conc').checked); }
+
+  // ---------- Compartir ----------
+  function mensaje(t) { const m = $('copiado'); m.replaceChildren(t); clearTimeout(mensaje.reloj); mensaje.reloj = setTimeout(() => m.replaceChildren(), 5000); }
+  function urlActual() { return new URL(consulta(leer()), location.href).href; }
+  async function copiar() {
+    tocado = true;
+    const url = urlActual();
+    try { history.replaceState(null, '', consulta(leer())); } catch (e) { /* sin historial */ }
+    try {
+      await navigator.clipboard.writeText(url);
+      mensaje('Link copiado. Quien lo abra ve esta misma tasación.');
+      return;
+    } catch (e) { /* navegadores embebidos sin portapapeles */ }
+    const ta = document.createElement('textarea');
+    ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (ok) { mensaje('Link copiado. Quien lo abra ve esta misma tasación.'); return; }
+    const m = $('copiado'), input = document.createElement('input');
+    input.value = url; input.readOnly = true; input.setAttribute('aria-label', 'Link de esta tasación');
+    m.replaceChildren('Copiá este link:', document.createElement('br'), input);
+    input.focus(); input.select();
+  }
+
+  // ---------- Barra con la tasación en pantallas chicas ----------
+  function vigilarBarra() {
+    const barra = $('barra-precio');
+    if (!('IntersectionObserver' in window)) return;
+    let resultadoVisible = false, debajo = true;
+    const pintar = () => { barra.hidden = resultadoVisible || !debajo; };
+    new IntersectionObserver(([e]) => {
+      resultadoVisible = e.isIntersecting;
+      debajo = e.boundingClientRect.top > 0;
+      pintar();
+    }, { threshold: 0, rootMargin: '0px 0px -30% 0px' }).observe($('monto'));
+  }
+
+  // ---------- Inicio ----------
+  function iniciar() {
+    document.querySelectorAll('[data-dato="avisos"]').forEach((e) => { e.textContent = miles(M.meta.avisos); });
+    document.querySelectorAll('[data-dato="test"]').forEach((e) => { e.textContent = miles(M.meta.test); });
+    document.querySelectorAll('[data-dato="error"]').forEach((e) => { e.textContent = pctSin(M.meta.error_mediano_pct / 100); });
+    const marcas = Array.from(new Set(Object.keys(M.catalogo).concat(Object.keys(M.atipicos))))
+      .sort((a, b) => nombreMarca(a).localeCompare(nombreMarca(b), 'es', { sensitivity: 'base' }));
+    opciones($('marca'), marcas, (m) => [nombreMarca(m), plural(totalMarca(m), 'aviso', 'avisos')]);
+    opciones($('combustible'), COMBUSTIBLES.map((c) => c[0]), (v) => COMBUSTIBLES.find((c) => c[0] === v)[1]);
+    opciones($('transmision'), CAJAS.map((c) => c[0]), (v) => CAJAS.find((c) => c[0] === v)[1]);
+    const motores = M.opciones.motor_titulo.filter((v) => v !== 'sin_dato' && v !== '0.0').sort((a, b) => Number(a) - Number(b));
+    opciones($('motor'), ['sin_dato'].concat(motores), (v) => (v === 'sin_dato' ? 'No dice' : v));
+
+    const ej = $('ejemplos');
+    const chapas = [];
+    EJEMPLOS.forEach((e) => {
+      if (!porAnio(e.marca, e.modelo)[e.anio]) return;
+      const b = nodo('button', 'chapa');
+      b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      const [auto, km] = e.t.split(' · ');
+      const texto = nodo('span', 'texto');
+      texto.append(nodo('span', 'ch-auto', auto), nodo('span', 'ch-km', km));
+      b.append(nodo('span', 'banda', 'URUGUAY'), texto);
+      b.querySelector('.banda').setAttribute('aria-hidden', 'true');
+      b.setAttribute('aria-label', auto + ', ' + km);
+      b.addEventListener('click', () => { tocado = true; cargar(e, b); });
+      ej.append(b); chapas.push([e, b]);
+    });
+
+    construirMedidor(); construirDesglose();
+    crearDesplegable($('marca'), true); crearDesplegable($('modelo'), true); crearDesplegable($('anio'), false);
+    crearDesplegable($('combustible'), false);
+    motorDesplegable = crearDesplegable($('motor'), false);
+    crearDesplegable($('transmision'), false);
+
+    const cambio = (fn) => () => { tocado = true; fn(); marcarChapa(null); tasar(true); };
+    $('marca').addEventListener('change', cambio(() => { llenarModelos($('marca').value); llenarAnios(); }));
+    $('modelo').addEventListener('change', cambio(() => llenarAnios(Number($('anio').value))));
+    $('anio').addEventListener('change', cambio(() => {}));
+    $('combustible').addEventListener('change', cambio(actualizarElectrico));
+    for (const id of ['motor', 'transmision']) $(id).addEventListener('change', cambio(() => {}));
+    $('km-rango').addEventListener('input', cambio(() => ponerKm(Number($('km-rango').value), 'barra')));
+    $('km').addEventListener('input', cambio(() => { formatearAlEscribir($('km')); ponerKm(numero($('km').value), 'texto'); }));
+    $('km').addEventListener('blur', () => ponerKm(Math.min(KM_MAX, numero($('km').value)), 'codigo'));
+    $('publicado').addEventListener('input', () => { tocado = true; formatearAlEscribir($('publicado')); tasar(true); });
+    document.querySelectorAll('input[name="vendedor"]').forEach((r) => r.addEventListener('change', cambio(actualizarSegmento)));
+    $('form').addEventListener('submit', (e) => e.preventDefault());
+    for (const id of ['km', 'publicado']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+    $('copiar').addEventListener('click', copiar);
+    if (navigator.share && tactil()) {
+      $('compartir').hidden = false;
+      $('compartir').addEventListener('click', () => {
+        const a = leer();
+        navigator.share({ title: 'Tasación de ' + nombreAuto(a) + ' ' + a.anio, text: nombreAuto(a) + ' ' + a.anio + ', ' + miles(a.km) + ' km: ' + $('bp-monto').textContent, url: urlActual() }).catch(() => {});
+      });
+    }
+    vigilarBarra();
+
+    const u = desdeUrl();
+    if (u) {
+      tocado = true;
+      const e = { marca: u.marca, modelo: u.modelo, anio: u.anio, km: u.km == null ? 90000 : u.km, vendedor: u.vendedor, comb: u.comb, motor: u.motor, caja: u.caja, precio: u.precio };
+      if (!e.modelo) { $('marca').value = e.marca; llenarModelos(e.marca); llenarAnios(); ponerKm(e.km, 'codigo'); marcarChapa(null); tasar(false); }
+      else cargar(e, (chapas.find(([x]) => x.marca === e.marca && x.modelo === e.modelo && x.anio === e.anio && x.km === e.km) || [])[1] || null);
+    } else if (chapas.length) cargar(chapas[0][0], chapas[0][1]);
+  }
+  let motorDesplegable = null;
+  iniciar();
+})();

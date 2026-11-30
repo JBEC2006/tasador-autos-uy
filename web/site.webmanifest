@@ -1,0 +1,15 @@
+{
+  "name": "Tasador de autos usados en Uruguay",
+  "short_name": "Tasador",
+  "description": "Precio típico de publicación de un auto usado en Uruguay, según marca, modelo, año y kilómetros.",
+  "lang": "es-UY",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

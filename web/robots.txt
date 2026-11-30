@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tasador-autos-uy.jueguitos.workers.dev/sitemap.xml
