@@ -60,7 +60,12 @@ button, label, summary, .chapa, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 560px) { .nav a:not(:last-child) { display: none; } }
 
 /* ---------- Portada ---------- */
-.portada { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1rem 3rem; padding-top: clamp(1.8rem, 4vw, 3.2rem); padding-bottom: clamp(1.4rem, 3vw, 2.4rem); }
+.portada { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 3rem; padding-top: clamp(1.8rem, 4vw, 3.2rem); padding-bottom: clamp(1.4rem, 3vw, 2.4rem); }
+/* Título y bajada a la izquierda del auto; los ejemplos, en una fila a todo el ancho. */
+.portada-texto { display: contents; }
+.portada h1, .portada .bajada { grid-column: 1; }
+.portada .ejemplos { grid-column: 1 / -1; }
+#auto-intro { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
 h1 { font-size: clamp(2.35rem, 5.4vw, 4.6rem); font-weight: 800; font-stretch: 125%; letter-spacing: -.028em; line-height: .98; max-width: 14ch; text-wrap: balance; }
 .bajada { font-size: clamp(1.05rem, 1.2vw + .7rem, 1.25rem); color: var(--gris); margin-top: 1rem; max-width: 52ch; }
 .ejemplos { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem .8rem; margin-top: 1.5rem; }
