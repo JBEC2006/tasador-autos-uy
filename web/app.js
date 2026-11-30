@@ -7,6 +7,7 @@
 
   const CERCA = 0.10;        // a menos de ±10 % de la tasación: precio de mercado
   const TOPE = 0.6;          // escala del velocímetro, en log(aviso / tasación)
+  const LIMITE_TIPEO = Math.log(4); // más allá de ×4 o ÷4, el precio del aviso casi seguro está mal escrito
   const KM_MIN = 1000, KM_MAX = 500000, PRECIO_MAX = 2000000;
   const P05 = M.residuo_p05, P95 = M.residuo_p95;
   const NIVELES = M.confianza.niveles, REGLAS = M.confianza.reglas;
@@ -372,7 +373,10 @@
     } else {
       const r = Math.log(a.publicado / pred), dif = a.publicado / pred - 1;
       grados = recortar(r) / TOPE * 90; quieta = false;
-      if (r < P05) { clase = 'fuera'; sello = 'Muy por debajo'; texto = 'Está entre el 5 % más barato. Puede ser una oportunidad, pero lo más común es un error de carga o algo que el aviso no dice.'; }
+      // Fuera de ×4 o ÷4 casi seguro es un error de tipeo o de moneda, no un precio caro o barato.
+      if (r < -LIMITE_TIPEO) { clase = 'fuera'; sello = 'Revisá el precio'; texto = 'Es menos de la cuarta parte de la tasación. ¿Está en dólares y completo?'; }
+      else if (r > LIMITE_TIPEO) { clase = 'fuera'; sello = 'Revisá el precio'; texto = 'Es más de cuatro veces la tasación. ¿Está en dólares y sin dígitos de más?'; }
+      else if (r < P05) { clase = 'fuera'; sello = 'Muy por debajo'; texto = 'Está entre el 5 % más barato. Puede ser una oportunidad, pero lo más común es un error de carga o algo que el aviso no dice.'; }
       else if (r > P95) { clase = 'fuera'; sello = 'Muy por encima'; texto = 'Está entre el 5 % más caro: una versión especial o un aviso caro.'; }
       else if (Math.abs(r) <= CERCA) { clase = 'mercado'; sello = 'Precio de mercado'; texto = 'Dentro de lo esperable para este auto.'; }
       else { clase = 'cerca'; sello = dif < 0 ? 'Algo barato' : 'Algo caro'; texto = 'Se aleja de la tasación, pero dentro de lo que se ve en el mercado.'; }
@@ -380,7 +384,10 @@
     const previo = v.dataset.sello;
     const s = nodo('span', 'sello ' + clase + (previo && previo !== sello && !reducido ? ' pop' : ''), sello);
     const p = nodo('p');
-    if (a.publicado) {
+    if (a.publicado && sello === 'Revisá el precio') {
+      p.textContent = texto;
+      veredictoTexto = 'Tu aviso: ' + texto;
+    } else if (a.publicado) {
       const dif = pct(a.publicado / pred - 1);
       p.append(nodo('b', null, dif), ' respecto de la tasación. ' + texto);
       veredictoTexto = 'Tu aviso: ' + sello + ', ' + dif + ' respecto de la tasación.';
@@ -836,4 +843,32 @@
   let motorDesplegable = null;
   iniciar();
   iniciarGraficos();
+})();
+
+/* Menú del celular: botón de tres rayas que abre las secciones. Aparte del tasador, para que ande
+   aunque el modelo no cargue. */
+(function () {
+  'use strict';
+  const cab = document.querySelector('.cabecera'), btn = document.getElementById('menu-btn');
+  const nav = document.getElementById('nav'), velo = document.getElementById('velo');
+  if (!cab || !btn || !nav || !velo) return;
+  const angosta = window.matchMedia('(max-width: 600px)');
+  let abierto = false;
+  function poner(v, devolverFoco) {
+    if (v === abierto) return;
+    abierto = v;
+    cab.classList.toggle('abierta', v);
+    velo.classList.toggle('ver', v);
+    document.documentElement.classList.toggle('menu-abierto', v);
+    btn.setAttribute('aria-expanded', String(v));
+    if (!v && devolverFoco) btn.focus();
+  }
+  btn.addEventListener('click', () => poner(!abierto));
+  velo.addEventListener('click', () => poner(false));
+  // Al elegir una sección se cierra antes de que el navegador salte al ancla.
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) poner(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) poner(false, true); });
+  cab.addEventListener('focusout', (e) => { if (abierto && e.relatedTarget && !cab.contains(e.relatedTarget)) poner(false); });
+  const alCambiar = () => { if (!angosta.matches) poner(false); };
+  if (angosta.addEventListener) angosta.addEventListener('change', alCambiar); else angosta.addListener(alCambiar);
 })();

@@ -16,7 +16,7 @@
 <meta property="og:title" content="¿Cuánto se pide por tu auto? Tasador de usados en Uruguay">
 <meta property="og:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026), error mediano 9,3 %.">
 <meta property="og:url" content="https://tasador-autos-uy.pages.dev/">
-<meta property="og:image" content="https://tasador-autos-uy.pages.dev/og.jpg?v=2">
+<meta property="og:image" content="https://tasador-autos-uy.pages.dev/og.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,7 +24,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="¿Cuánto se pide por tu auto? Tasador de usados en Uruguay">
 <meta name="twitter:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026), error mediano 9,3 %.">
-<meta name="twitter:image" content="https://tasador-autos-uy.pages.dev/og.jpg?v=2">
+<meta name="twitter:image" content="https://tasador-autos-uy.pages.dev/og.jpg?v=3">
 <meta name="twitter:image:alt" content="¿Cuánto se pide por tu auto? Tasador de autos usados en Uruguay, calculado con 16.581 avisos de Mercado Libre.">
 
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -44,23 +44,27 @@
 <header class="cabecera">
   <div class="envoltura cabecera-in">
     <a class="sitio" href="#inicio">
-      <img src="auto-200.webp" width="200" height="65" alt="">
+      <img src="auto-derecha.webp" width="200" height="65" alt="">
       <span>Tasador <span class="sitio-pais">de autos usados en Uruguay</span></span>
     </a>
-    <nav class="nav" aria-label="Secciones">
-      <a href="#precision">Precisión</a>
-      <a href="#como">Cómo se hizo</a>
-      <a href="#limites">Límites</a>
-      <a href="https://github.com/JBEC2006/tasador-autos-uy" rel="noopener">Código</a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menú">
+      <span aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+    <nav class="nav" id="nav" aria-label="Secciones">
+      <a href="#precision" style="--i: 0">Precisión <small>qué tan cerca acierta</small></a>
+      <a href="#como" style="--i: 1">Cómo se hizo <small>datos, modelo y página</small></a>
+      <a href="#limites" style="--i: 2">Límites <small>dónde se equivoca</small></a>
+      <a href="https://github.com/JBEC2006/tasador-autos-uy" rel="noopener" style="--i: 3">Código <small>en GitHub</small></a>
     </nav>
   </div>
 </header>
+<div class="velo" id="velo" aria-hidden="true"></div>
 
 <main id="inicio">
   <div class="portada-fondo">
   <section class="portada envoltura" aria-labelledby="titulo">
     <div class="portada-texto">
-      <h1 id="titulo">¿Cuánto se pide por tu auto?</h1>
+      <h1 id="titulo">¿Cuánto se pide <br>por tu auto?</h1>
       <p class="bajada">Elegí marca, modelo, año y kilómetros y te mostramos el precio típico de publicación en Uruguay. Lo calcula un modelo entrenado con <span data-dato="avisos">16.581</span> avisos de Mercado Libre de octubre de 2026.</p>
       <div class="ejemplos" id="ejemplos" role="group" aria-labelledby="ejemplos-et">
         <span id="ejemplos-et">Probá con</span>
@@ -216,7 +220,7 @@
       <ol class="pasos">
         <li>
           <h3>Juntar los datos</h3>
-          <p>Un scraper propio bajó los avisos de autos usados de Mercado Libre Uruguay el 28 de octubre de 2026: <b>17.095 avisos únicos</b>, el 98,5&nbsp;% de los publicados ese día. Respeta robots.txt URL por URL, hace un pedido cada 4 a 8 segundos y tiene un tope de 2.000 pedidos (usó 1.487). No guarda datos personales: del vendedor solo se sabe si es particular o concesionaria.</p>
+          <p>Un scraper propio bajó los avisos de autos usados de Mercado Libre Uruguay el 28 de octubre de 2026: <b>17.095 avisos únicos</b>, el 98,5&nbsp;% de los usados publicados ese día. Respeta robots.txt URL por URL, hace un pedido cada 4 a 8 segundos y tiene un tope de 2.000 pedidos (usó 1.487). No guarda datos personales: del vendedor solo se sabe si es particular o concesionaria.</p>
         </li>
         <li>
           <h3>Limpiarlos</h3>
@@ -236,7 +240,7 @@
           <figure class="grafico" id="g-depreciacion">
             <figcaption>
               <span class="g-titulo">Cuánto se pide por un auto según sus años</span>
-              <span class="g-bajada">Precio mediano de los avisos y franja donde está la mitad de ellos. Un auto pierde cerca de <b data-dato="anual">6&nbsp;%</b> de su precio por año.</span>
+              <span class="g-bajada">Precio mediano de los avisos y franja donde está la mitad de ellos. Un auto pierde cerca de <b data-dato="anual">5&nbsp;%</b> de su precio por año.</span>
             </figcaption>
             <div class="lienzo" role="img" aria-label="Línea que baja del precio de un auto del año al de uno de veinte años."></div>
           </figure>
@@ -275,7 +279,7 @@
   <section class="info envoltura" id="equipo" aria-labelledby="t-equipo">
     <h2 id="t-equipo">Quién lo hizo</h2>
     <div class="info-cuerpo">
-      <p class="lead">Santiago Bruschera, Joaquín Elías, Nicolás Guerra y Federico Otero. Empezó como proyecto de Aprendizaje Automático I en la Universidad de Montevideo; del scraping a esta página, todo es nuestro.</p>
+      <p class="lead">Santiago Bruschera, Joaquín Elías, Nicolás Guerra y Federico Otero. Empezó como proyecto de Aprendizaje Automático I en la Universidad de Montevideo y lo llevamos de los datos crudos a esta página.</p>
       <p class="enlaces">
         <a class="boton" href="https://github.com/JBEC2006/tasador-autos-uy" rel="noopener">Ver el código en GitHub</a>
       </p>
@@ -285,7 +289,7 @@
 </main>
 
 <footer class="pie">
-  <p class="envoltura">No está afiliado a Mercado Libre. Los precios son los pedidos en avisos publicados el 28 de octubre de 2026; los avisos no se publican.</p>
+  <p class="envoltura">Proyecto académico, sin fines de lucro y no afiliado a Mercado Libre. Los precios son los pedidos en avisos publicados el 28 de octubre de 2026; los avisos no se publican.</p>
 </footer>
 </body>
 </html>

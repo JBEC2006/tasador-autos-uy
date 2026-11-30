@@ -5,7 +5,8 @@ Dos pasos:
    y una sombra gris) con rembg (modelo BiRefNet) y guarda el recorte en alta en herramientas/auto-recorte.png.
    Requiere `pip install "rembg[cpu]"` (no está en requirements.txt: solo hace falta para este paso).
 2. Sin argumentos, exporta desde ese recorte las imágenes del sitio:
-   web/auto-1200.webp y web/auto-720.webp (portada y 404) y web/auto-200.webp (logo y cursor de los km).
+   web/auto-1200.webp y web/auto-720.webp (portada, pie y 404) y web/auto-derecha.webp (logo y cursor
+   de los km, espejado para que mire a la derecha).
 
 Uso, desde la raíz del repo:
     .venv\\Scripts\\python herramientas\\auto_rojo.py ruta\\a\\la\\ilustracion.png   (recorta y exporta)
@@ -15,7 +16,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 AQUI = Path(__file__).resolve().parent
 WEB = AQUI.parent / "web"
@@ -52,8 +53,12 @@ if len(sys.argv) > 1:
     print(f"{RECORTE.name}: {recorte.size[0]}x{recorte.size[1]}")
 
 auto = Image.open(RECORTE).convert("RGBA")
-for ancho in (1200, 720, 200):
+for ancho in (1200, 720):
     alto = round(auto.height * ancho / auto.width)
     auto.resize((ancho, alto), Image.LANCZOS).save(
-        WEB / f"auto-{ancho}.webp", "WEBP", quality=88 if ancho > 200 else 92, method=6, alpha_quality=95)
+        WEB / f"auto-{ancho}.webp", "WEBP", quality=88, method=6, alpha_quality=95)
     print(f"web/auto-{ancho}.webp: {ancho}x{alto}")
+# Logo y cursor de los km: espejado, mirando a la derecha (hacia donde avanza la barra de kilómetros).
+chico = ImageOps.mirror(auto).resize((200, round(auto.height * 200 / auto.width)), Image.LANCZOS)
+chico.save(WEB / "auto-derecha.webp", "WEBP", quality=92, method=6, alpha_quality=95)
+print(f"web/auto-derecha.webp: {chico.width}x{chico.height}")
