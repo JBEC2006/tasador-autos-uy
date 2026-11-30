@@ -1,9 +1,10 @@
-"""Arma web/favicon.ico a partir de herramientas/favicon-32.png (lo genera generar_imagenes.mjs)."""
+"""Arma web/favicon.ico con los PNG de 16, 32 y 48 px que genera herramientas/generar_imagenes.mjs."""
 from pathlib import Path
 
 from PIL import Image
 
-raiz = Path(__file__).resolve().parent.parent
-im = Image.open(raiz / "herramientas" / "favicon-32.png").convert("RGBA")
-im.save(raiz / "web" / "favicon.ico", sizes=[(16, 16), (32, 32)])
+aqui = Path(__file__).resolve().parent
+tamanios = [Image.open(aqui / f"favicon-{n}.png").convert("RGBA") for n in (16, 32, 48)]
+tamanios[-1].save(aqui.parent / "web" / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)],
+                  append_images=tamanios[:-1])
 print("web/favicon.ico listo")

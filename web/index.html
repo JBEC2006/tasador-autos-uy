@@ -16,19 +16,19 @@
 <meta property="og:title" content="¿Cuánto se pide por tu auto? Tasador de usados en Uruguay">
 <meta property="og:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026), error mediano 9,3 %.">
 <meta property="og:url" content="https://tasador-autos-uy.pages.dev/">
-<meta property="og:image" content="https://tasador-autos-uy.pages.dev/og.jpg">
+<meta property="og:image" content="https://tasador-autos-uy.pages.dev/og.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Tasador de autos usados en Uruguay: un Chevrolet Onix 2019 con 90.000 km se tasa en unos USD 11.500.">
+<meta property="og:image:alt" content="¿Cuánto se pide por tu auto? Tasador de autos usados en Uruguay, calculado con 16.581 avisos de Mercado Libre.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="¿Cuánto se pide por tu auto? Tasador de usados en Uruguay">
 <meta name="twitter:description" content="Precio típico de publicación según marca, modelo, año y kilómetros. Modelo entrenado con 16.581 avisos de Mercado Libre (octubre de 2026), error mediano 9,3 %.">
-<meta name="twitter:image" content="https://tasador-autos-uy.pages.dev/og.jpg">
-<meta name="twitter:image:alt" content="Tasador de autos usados en Uruguay: un Chevrolet Onix 2019 con 90.000 km se tasa en unos USD 11.500.">
+<meta name="twitter:image" content="https://tasador-autos-uy.pages.dev/og.jpg?v=2">
+<meta name="twitter:image:alt" content="¿Cuánto se pide por tu auto? Tasador de autos usados en Uruguay, calculado con 16.581 avisos de Mercado Libre.">
 
-<link rel="icon" href="favicon.ico" sizes="32x32">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="icono-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="preload" as="image" href="auto-720.webp" imagesrcset="auto-720.webp 720w, auto-1200.webp 1200w" imagesizes="(max-width: 960px) 92vw, 40vw" fetchpriority="high">
@@ -41,21 +41,10 @@
 <body>
 <a class="saltar" href="#tasador">Ir al tasador</a>
 
-<svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
-  <defs>
-    <path id="carro" d="M58 214 L52 178 Q54 152 80 144 L160 128 Q190 122 214 104 L262 76 Q282 64 306 63 L428 62 Q454 63 472 78 L540 122 L690 138 Q728 143 742 162 L752 186 Q756 210 736 214 L664 214 A54 54 0 0 0 556 214 L246 214 A54 54 0 0 0 138 214 Z"/>
-    <path id="vidrios" d="M246 122 L282 86 Q294 76 310 76 L372 76 L372 122 Z M386 76 L428 76 Q448 77 462 90 L512 122 L386 122 Z"/>
-    <g id="llanta"><circle r="46" fill="#15181D"/><circle r="30" fill="#FFFFFF"/>
-      <g stroke="#15181D" stroke-width="5" stroke-linecap="round"><line x1="0" y1="-26" x2="0" y2="26"/><line x1="-26" y1="0" x2="26" y2="0"/><line x1="-18" y1="-18" x2="18" y2="18"/><line x1="-18" y1="18" x2="18" y2="-18"/></g>
-      <circle r="7" fill="#15181D"/></g>
-    <symbol id="logo" viewBox="40 50 730 216"><use href="#carro" fill="#D52B1E"/><use href="#vidrios" fill="#FFFFFF"/><circle cx="192" cy="214" r="44" fill="#15181D"/><circle cx="610" cy="214" r="44" fill="#15181D"/></symbol>
-  </defs>
-</svg>
-
 <header class="cabecera">
   <div class="envoltura cabecera-in">
     <a class="sitio" href="#inicio">
-      <svg aria-hidden="true"><use href="#logo"/></svg>
+      <img src="auto-200.webp" width="200" height="65" alt="">
       <span>Tasador <span class="sitio-pais">de autos usados en Uruguay</span></span>
     </a>
     <nav class="nav" aria-label="Secciones">
@@ -82,9 +71,8 @@
         <button type="button" class="chapa" aria-pressed="false" data-marca="Suzuki" data-modelo="Swift" data-anio="2020" data-km="50000"><span class="banda" aria-hidden="true">URUGUAY</span><span class="texto"><span class="ch-auto">Swift 2020</span><span class="ch-km">50.000 km</span></span></button>
       </div>
     </div>
-    <!-- Foto real (Wikimedia Commons, CC0), recortada, sin emblemas y llevada a un gris neutro. -->
     <div class="auto-foto" aria-hidden="true">
-      <img src="auto-720.webp" srcset="auto-720.webp 720w, auto-1200.webp 1200w" sizes="(max-width: 960px) 92vw, 40vw" width="1200" height="478" alt="" fetchpriority="high" decoding="async">
+      <img src="auto-720.webp" srcset="auto-720.webp 720w, auto-1200.webp 1200w" sizes="(max-width: 960px) 92vw, 40vw" width="1200" height="393" alt="" fetchpriority="high" decoding="async">
     </div>
   </section>
   </div>
@@ -221,6 +209,7 @@
     </div>
   </section>
 
+  <div class="banda-gris">
   <section class="info envoltura" id="como" aria-labelledby="t-como">
     <h2 id="t-como">Cómo se hizo</h2>
     <div class="info-cuerpo">
@@ -267,6 +256,7 @@
       </ol>
     </div>
   </section>
+  </div>
 
   <section class="info envoltura" id="limites" aria-labelledby="t-limites">
     <h2 id="t-limites">Dónde se equivoca</h2>
@@ -280,6 +270,8 @@
     </div>
   </section>
 
+  <div class="banda-oscura">
+  <div class="ruta-pie" aria-hidden="true"><img src="auto-720.webp" width="720" height="236" alt="" loading="lazy" decoding="async"></div>
   <section class="info envoltura" id="equipo" aria-labelledby="t-equipo">
     <h2 id="t-equipo">Quién lo hizo</h2>
     <div class="info-cuerpo">
@@ -289,10 +281,11 @@
       </p>
     </div>
   </section>
+  </div>
 </main>
 
-<footer class="pie envoltura">
-  <p>No está afiliado a Mercado Libre. Los precios son los pedidos en avisos publicados el 28 de octubre de 2026; los avisos no se publican.</p>
+<footer class="pie">
+  <p class="envoltura">No está afiliado a Mercado Libre. Los precios son los pedidos en avisos publicados el 28 de octubre de 2026; los avisos no se publican.</p>
 </footer>
 </body>
 </html>
